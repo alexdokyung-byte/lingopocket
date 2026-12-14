@@ -376,20 +376,25 @@
       const token = ++sound.speakToken;
       const mode = state.ttsMode || 'auto';
       const hasGemini = !!String(state.geminiApiKey || '').trim();
+      // 문장 조립 퀴즈의 1단어 칩 터치는 AI 한도를 쓰지 않고 기기 발음으로 즉시 처리
+      const isSingleWordTap = !!ui.lesson && String(text).trim().split(/\s+/).length <= 1;
 
-      if (mode === 'ai' && hasGemini) {
+      if (mode === 'ai' && hasGemini && !isSingleWordTap) {
         if ('speechSynthesis' in window) {
           try { window.speechSynthesis.cancel(); } catch (e) {}
         }
         setAudioDiag('🎙️ AI 원어민 음성 불러오는 중...', null);
         playViaAiAudio(text, locale, rate, token).catch(err => {
+          // 퀴즈 화면을 가리는 빨간 토스트 제거 → 설정 진단 칸에만 기록하고 기기 발음으로 자동 전환
           setAudioDiag(`⚠️ AI 음성 오류: ${err.message}`, false);
-          showToast(`AI 음성 오류: ${err.message}`, 'error');
+          if (token === sound.speakToken) {
+            playViaDeviceTts(text, locale, rate, token, false);
+          }
         });
         return;
       }
 
-      playViaDeviceTts(text, locale, rate, token, mode === 'auto' && hasGemini);
+      playViaDeviceTts(text, locale, rate, token, mode === 'auto' && hasGemini && !isSingleWordTap);
     };
 
     if (typeof voiceRec !== 'undefined' && voiceRec && typeof voiceRec.cleanupHardware === 'function') {
