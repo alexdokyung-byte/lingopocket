@@ -1831,6 +1831,32 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
       });
     }
 
+    // 단어 데이터 위치: ./data/ 폴더가 기본, 폴더 없이 올린 배포(GitHub 웹 업로드 등)면 같은 위치에서 찾음
+    let dataBase = null;
+    async function fetchDataFile(name) {
+      const bases = dataBase ? [dataBase] : ['./data/', './'];
+      let last = null;
+      for (const base of bases) {
+        try {
+          const res = await fetch(base + name, { cache: 'no-cache' });
+          if (res.ok) { dataBase = base; return res; }
+          last = res;
+        } catch (e) { last = null; if (base === bases[bases.length - 1]) throw e; }
+      }
+      return last || new Response(null, { status: 404 });
+    }
+
+    // 아이콘도 icons/ 폴더가 없으면 같은 위치의 파일 사용 (홈 화면 아이콘)
+    if (/^https?:/.test(location.protocol)) {
+      fetch('icons/apple-touch-icon.png', { method: 'HEAD' }).then(r => {
+        if (!r.ok) {
+          const link = document.getElementById('apple-touch-icon-link');
+          if (link) link.href = 'apple-touch-icon.png';
+          document.querySelectorAll('link[rel="icon"]').forEach(l => { l.href = 'icon-192.png'; });
+        }
+      }).catch(() => {});
+    }
+
     function isStandaloneApp() {
       try {
         return !!(window.__LINGOPOCKET_NATIVE__ || navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
@@ -2684,7 +2710,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
 
       async refreshIfServerUpdated() {
         try {
-          const res = await fetch('./data/manifest.json', { cache: 'no-cache' });
+          const res = await fetchDataFile('manifest.json');
           if (!res.ok) return;
           const manifest = await res.json();
           const serverId = String(manifest.buildId || manifest.generatedAt || '');
@@ -2799,7 +2825,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
         ui.seedLoadingLang = lang;
         if (!silent) render();
         try {
-          const res = await fetch(`./data/seed-${lang}.json`, { cache: 'no-cache' });
+          const res = await fetchDataFile(`seed-${lang}.json`);
           if (!res.ok) {
             if (!silent) showToast(`./data/seed-${lang}.json 파일을 찾지 못했습니다. (HTTP ${res.status})`, 'error');
             return null;
@@ -2808,7 +2834,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
           let buildId = serverBuildId;
           if (!buildId) {
             try {
-              const mres = await fetch('./data/manifest.json', { cache: 'no-cache' });
+              const mres = await fetchDataFile('manifest.json');
               if (mres.ok) { const mf = await mres.json(); buildId = String(mf.buildId || mf.generatedAt || ''); }
             } catch (e) {}
           }

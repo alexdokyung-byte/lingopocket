@@ -4,8 +4,10 @@
  * - 디자인·엑셀·PDF 라이브러리(CDN): 저장본 우선 + 뒤에서 갱신
  * - AI(Gemini·OpenAI) 요청은 건드리지 않음
  * 새 버전을 올리면 make_webapp.py가 아래 VERSION을 바꿔 옛 저장본을 정리합니다. */
-const VERSION = 'lingopocket-20261214163613';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+const VERSION = 'lingopocket-20261214171813';
+const SHELL = ['./', './index.html', './manifest.webmanifest'];
+// 아이콘은 icons/ 폴더에 있을 수도, 폴더 없이 올렸을 수도 있어 둘 다 시도 (없는 쪽은 건너뜀)
+const OPTIONAL = ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png'].flatMap(f => ['./icons/' + f, './' + f]);
 const CDN = [
   'https://cdn.tailwindcss.com',
   'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
@@ -17,7 +19,7 @@ const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdn.sheetjs.com', 'cdnjs.cloudflare.c
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(VERSION);
-    await cache.addAll(SHELL).catch(() => {});
+    await Promise.all([...SHELL, ...OPTIONAL].map(u => cache.add(u).catch(() => {})));
     await Promise.all(CDN.map(async (url) => {
       try {
         const res = await fetch(url, { mode: 'no-cors' });
@@ -76,7 +78,7 @@ self.addEventListener('fetch', (event) => {
       event.respondWith(networkFirst(req, './index.html', 4000));
       return;
     }
-    if (url.pathname.includes('/data/') && url.pathname.endsWith('.json')) {
+    if (url.pathname.endsWith('.json')) { // 단어 데이터 (data/ 폴더 또는 같은 위치)
       event.respondWith(networkFirst(req, null, 15000));
       return;
     }
