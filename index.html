@@ -16,6 +16,8 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
 
   <!-- Tailwind CSS, Fonts, SheetJS(엑셀/CSV), PDF.js(PDF 추출) -->
+  <!-- 미리 만든 화면 스타일(app.css): 새 요소가 나타날 때 색이 늦게 입혀지며 깜빡이는 현상 방지 -->
+  <link rel="stylesheet" href="app.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -127,6 +129,17 @@
       100% { transform: scale(1); opacity: 1; }
     }
     .animate-pop { animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    /* 같은 화면을 다시 그릴 때(보기 선택·토스트 등)는 등장 애니메이션을 다시 재생하지 않음 → 깜빡임 방지 */
+    .anim-done.animate-pop { animation: none !important; }
+    .anim-done.animate-pop.animate-shake { animation: shake 0.35s ease-in-out !important; }
+    /* 화면 효과 줄이기(설정) 또는 기기의 '동작 줄이기'가 켜져 있으면 모든 움직임 효과 끄기 */
+    html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
 
     @keyframes floatSlow {
       0%, 100% { transform: translateY(0px); }
@@ -7884,6 +7897,11 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
             </div>
 
             <div class="pt-2 border-t border-[#F0F0F0] flex items-center justify-between text-xs">
+              <span class="font-bold text-[#64748B]">화면 효과 줄이기 <span class="text-[10px] text-[#94A3B8]">(깜빡임·움직임 끄기)</span></span>
+              <button onclick="${on(() => { state.reduceMotion = !state.reduceMotion; saveState(); render(); })}" class="btn-3d btn-sm-touch btn-white px-3 py-1 rounded-xl font-black">${state.reduceMotion ? '✅ 켜짐' : '꺼짐'}</button>
+            </div>
+
+            <div class="pt-2 border-t border-[#F0F0F0] flex items-center justify-between text-xs">
               <span class="font-bold text-[#64748B]">효과음 음소거</span>
               <button onclick="toggleMute()" class="btn-3d btn-sm-touch btn-white px-3 py-1 rounded-xl font-black">${state.muted ? '🔇 꺼짐' : '🔊 켜짐'}</button>
             </div>
@@ -8296,6 +8314,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
     window.expandSeedSentenceWithAi = expandSeedSentenceWithAi;
     window.rateFlashcardSrs = rateFlashcardSrs;
 
+    let lastRenderScreenKey = '';
     function render() {
       const app = document.getElementById('app');
       actionRegistry = [];
@@ -8343,7 +8362,25 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
         content += `<div role="status" aria-live="polite" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-2xl text-white text-xs font-extrabold shadow-lg animate-pop max-w-[90vw] text-center pointer-events-none ${bg}">${escapeHtml(ui.toast.msg)}</div>`;
       }
 
+      // 지금 화면에 이미 떠 있던 요소는 다시 그려도 등장 효과를 생략 (정답 터치 때 화면이 번쩍이지 않게)
+      // (같은 문제·같은 화면이면 같은 자리의 요소로 보고, 내용이 같아도 같은 요소로 봄)
+      const animSig = el => el.tagName + '|' + (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+      const screenKey = ui.summary ? 'summary'
+        : ui.lesson ? `lesson:${ui.lesson.queue[0]?.qid || ''}`
+        : ui.word ? `word:${ui.word.idx}:${ui.word.done ? 'done' : ''}`
+        : `tab:${state.activeTab}`;
+      const prevEls = Array.from(app.querySelectorAll('.animate-pop'));
+      const sameScreen = screenKey === lastRenderScreenKey;
+      const prevCount = prevEls.length;
+      const prevSigs = new Set(prevEls.map(animSig));
       app.innerHTML = content;
+      lastRenderScreenKey = screenKey;
+      if (prevCount) {
+        app.querySelectorAll('.animate-pop').forEach((el, i) => {
+          if ((sameScreen && i < prevCount) || prevSigs.has(animSig(el))) el.classList.add('anim-done');
+        });
+      }
+      document.documentElement.classList.toggle('reduce-motion', !!state.reduceMotion);
 
       app.querySelectorAll('[data-keep-scroll]').forEach(el => {
         const prev = scrollMemo[el.dataset.keepScroll];
