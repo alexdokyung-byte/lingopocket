@@ -2263,3 +2263,218 @@ ${seedHints.length ? `시드 DB 추천 어휘(이 중 1~2개를 자연스럽게 
 
   render();
 })();
+/**
+ * ============================================================================
+ * LingoPocket AI — 무료 웹 원어민 TTS + Gemini 키 TTS 모델 자동 탐색 패치 v3
+ * (adaptive-it.js 맨 끝 })(); 바로 아래에 이어 붙여 사용)
+ * ============================================================================
+ */
+(function initWebAndGeminiTtsPatchV3() {
+  if (window.__LP_TTS_PATCH_V3__) return;
+  window.__LP_TTS_PATCH_V3__ = true;
+
+  const webAudioEl = new Audio();
+  webAudioEl.playsInline = true;
+  webAudioEl.preload = 'none';
+
+  let webTtsToken = 0;
+  let keyTtsModelsCache = null;
+
+  function setDiagV3(msg, ok = null) {
+    ui.audioDiag = { msg: String(msg || ''), ok, at: Date.now() };
+    if (ui.aiModal) render();
+  }
+
+  function stopWebAudio() {
+    webTtsToken++;
+    try { webAudioEl.pause(); } catch (e) {}
+    try { webAudioEl.removeAttribute('src'); webAudioEl.load(); } catch (e) {}
+  }
+
+  // 긴 문장을 160자 이하 청크로 분할 (무료 웹 TTS 길이 제한 대응)
+  function splitTtsChunks(text, maxLen = 160) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return [];
+    if (clean.length <= maxLen) return [clean];
+    const parts = clean.match(/[^.!?,;]+[.!?,;]?/g) || [clean];
+    const chunks = [];
+    let cur = '';
+    for (const p of parts) {
+      const s = p.trim();
+      if (!s) continue;
+      if ((cur + ' ' + s).trim().length <= maxLen) {
+        cur = (cur + ' ' + s).trim();
+      } else {
+        if (cur) chunks.push(cur);
+        cur = s.slice(0, maxLen);
+      }
+    }
+    if (cur) chunks.push(cur);
+    return chunks;
+  }
+
+  function localeToTl(locale) {
+    const base = String(locale || 'en').toLowerCase().split('-')[0];
+    return ['en', 'it', 'de'].includes(base) ? base : 'en';
+  }
+
+  // 무료 웹 원어민 음성 재생 (HTML5 <audio> — CORS 제약 없이 GitHub Pages에서 동작)
+  async function playFreeWebTts(text, locale, rate = 1.0, token = null) {
+    const myToken = ++webTtsToken;
+    const tl = localeToTl(locale);
+    const chunks = splitTtsChunks(text, 160);
+    if (!chunks.length) throw new Error('빈 텍스트');
+
+    const safeRate = Math.max(0.55, Math.min(1.4, Number(rate) || 1.0));
+
+    for (const chunk of chunks) {
+      if (myToken !== webTtsToken || (token !== null && token !== sound.speakToken)) return false;
+      const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=${encodeURIComponent(tl)}&q=${encodeURIComponent(chunk)}`;
+
+      await new Promise((resolve, reject) => {
+        let settled = false;
+        const done = (err) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          webAudioEl.onended = null;
+          webAudioEl.onerror = null;
+          if (err) reject(err);
+          else resolve();
+        };
+        const timer = setTimeout(() => done(new Error('웹 음성 응답 시간 초과')), 7000);
+        webAudioEl.onended = () => done(null);
+        webAudioEl.onerror = () => done(new Error('웹 음성 로드 실패'));
+        webAudioEl.src = url;
+        webAudioEl.playbackRate = safeRate;
+        const p = webAudioEl.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(err => done(err || new Error('재생 차단됨')));
+        }
+      });
+    }
+
+    sound.lastStatus = { ok: true, locale, voice: `🌐 무료 웹 원어민 (${tl})`, at: Date.now() };
+    setDiagV3(`✅ 무료 웹 원어민 음성 재생됨 (${tl})`, true);
+    return true;
+  }
+
+  // 내 Gemini API 키에서 실제 지원하는 TTS 모델 목록 조회
+  window.checkMyGeminiTtsModels = async () => {
+    const apiKey = String(state.geminiApiKey || '').trim();
+    if (!apiKey) {
+      setDiagV3('⚠️ 먼저 위쪽에서 Gemini API 키를 입력하고 저장해 주세요.', false);
+      return;
+    }
+    setDiagV3('🔍 내 Gemini 키의 TTS 지원 모델 목록을 조회하는 중...', null);
+    try {
+      const res = await fetchWithTimeout('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {
+        headers: { 'x-goog-api-key': apiKey }
+      }, 10000);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const ttsModels = (data.models || [])
+        .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+        .map(m => String(m.name || '').replace(/^models\//, ''))
+        .filter(id => /tts/i.test(id) && !/live|embedding/i.test(id));
+      keyTtsModelsCache = ttsModels;
+      if (ttsModels.length) {
+        setDiagV3(`✅ 내 키 지원 TTS 모델 (${ttsModels.length}개): ${ttsModels.join(', ')}`, true);
+      } else {
+        setDiagV3('ℹ️ 현재 키에서 전용 TTS 모델이 검색되지 않았습니다. [🌐 무료 웹 음성] 모드를 추천합니다.', false);
+      }
+    } catch (err) {
+      setDiagV3(`⚠️ 모델 목록 조회 실패: ${err.message}`, false);
+    }
+  };
+
+  window.testWebTtsDirect = () => {
+    const ld = getLangData(state.activeLang);
+    const token = ++sound.speakToken;
+    setDiagV3(`🌐 무료 웹 원어민 발음 테스트 중 (${ld.locale})...`, null);
+    playFreeWebTts(TTS_TEST_SENTENCES[state.activeLang] || 'Hello!', ld.locale, 1.0, token)
+      .catch(err => setDiagV3(`⚠️ 무료 웹 음성 실패: ${err.message}`, false));
+  };
+
+  // 기본 발음 모드를 무료 웹 음성 우선('web')으로 설정
+  if (!['web', 'ai', 'device'].includes(state.ttsMode)) {
+    state.ttsMode = 'web';
+    saveState();
+  }
+
+  window.setTtsMode = (mode) => {
+    if (!['web', 'ai', 'device'].includes(mode)) return;
+    if (mode === 'ai' && !String(state.geminiApiKey || '').trim()) {
+      showToast('Gemini AI 음성은 API 키를 먼저 저장해 주세요.', 'error');
+      return;
+    }
+    state.ttsMode = mode;
+    saveState();
+    sound.playTap();
+    render();
+  };
+
+  const prevStop = sound.stop.bind(sound);
+  const prevSpeak = sound.speak.bind(sound);
+
+  sound.stop = function patchedStopV3() {
+    stopWebAudio();
+    prevStop();
+  };
+
+  sound.speak = function patchedSpeakV3(text, locale, rate = 1.0) {
+    if (!text) return;
+    stopWebAudio();
+    const mode = state.ttsMode || 'web';
+    const isSingleWordTap = !!ui.lesson && String(text).trim().split(/\s+/).length <= 1;
+
+    // 1) 무료 웹 원어민 모드 (또는 퀴즈 중 1단어 칩 터치)
+    if (mode === 'web' || (mode === 'ai' && isSingleWordTap)) {
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      const token = ++sound.speakToken;
+      playFreeWebTts(text, locale, rate, token).catch(() => {
+        // 무료 웹 음성이 실패하면 빨간 팝업 없이 기존 엔진(Gemini AI → 기기 내장)으로 조용히 폴백
+        if (token === sound.speakToken) {
+          prevSpeak(text, locale, rate);
+        }
+      });
+      return;
+    }
+
+    // 2) AI 원어민 모드 또는 기기 내장 모드
+    prevSpeak(text, locale, rate);
+  };
+
+  // 설정 모달 버튼 3개를 [🌐 무료 웹(추천) / 🎙️ AI 원어민 / 📱 기기 내장] + [🔍 내 키 TTS 모델 확인]으로 교체
+  const prevRenderSettings = window.renderAiSettingsModal;
+  window.renderAiSettingsModal = function patchedSettingsV3() {
+    let html = prevRenderSettings();
+    if (!html) return html;
+    const m = state.ttsMode || 'web';
+
+    html = html.replace(
+      /<div class="grid grid-cols-3 gap-1 bg-white\/80 p-1 rounded-xl border border-\[#BAE6FD\]">[\s\S]*?<\/div>/,
+      `<div class="grid grid-cols-3 gap-1 bg-white/80 p-1 rounded-xl border border-[#BAE6FD]">
+        <button onclick="setTtsMode('web')" class="py-1.5 px-1 rounded-lg text-[10px] font-black ${m === 'web' ? 'bg-[#1CB0F6] text-white' : 'text-[#0369A1]'}">🌐 무료 웹(추천)</button>
+        <button onclick="setTtsMode('ai')" class="py-1.5 px-1 rounded-lg text-[10px] font-black ${m === 'ai' ? 'bg-[#7E22CE] text-white' : 'text-[#6B21A8]'}">🎙️ AI 원어민</button>
+        <button onclick="setTtsMode('device')" class="py-1.5 px-1 rounded-lg text-[10px] font-black ${m === 'device' ? 'bg-[#334155] text-white' : 'text-[#64748B]'}">📱 기기 내장</button>
+      </div>`
+    );
+
+    html = html.replace(
+      '<button onclick="testDeviceTtsDirect()" class="btn-3d btn-sm-touch btn-white py-1.5 rounded-xl text-[10px] font-black">📱 2. 기기 발음</button>',
+      '<button onclick="testWebTtsDirect()" class="btn-3d btn-sm-touch btn-blue py-1.5 rounded-xl text-[10px] font-black">🌐 2. 무료 웹</button>'
+    );
+
+    const modelCheckBtn = `<button onclick="checkMyGeminiTtsModels()" class="w-full py-1.5 rounded-xl bg-[#FAF5FF] border border-[#D8B4FE] text-[10px] font-black text-[#7E22CE]">🔍 내 Gemini 키 지원 TTS 모델 확인</button>`;
+    const anchor = '<div class="font-black">🔊 원어민 발음 엔진 & 테스트</div>';
+    if (html.includes(anchor) && !html.includes('checkMyGeminiTtsModels')) {
+      html = html.replace(anchor, modelCheckBtn + anchor);
+    }
+    return html;
+  };
+
+  render();
+})();
