@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-14T14:59:11Z",
+  "isDemo": false,
+  "languages": {
+    "en": {
+      "file": "seed-en.json",
+      "cardCount": 3894,
+      "inflectionCount": 3673,
+      "sizeKB": 3780.6
+    },
+    "it": {
+      "file": "seed-it.json",
+      "cardCount": 3044,
+      "inflectionCount": 15203,
+      "sizeKB": 3099.4
+    },
+    "de": {
+      "file": "seed-de.json",
+      "cardCount": 3024,
+      "inflectionCount": 15053,
+      "sizeKB": 3298.4
+    }
+  },
+  "buildId": "20261214163221",
+  "refinedAt": "2026-12-14T16:13:57Z"
+}
