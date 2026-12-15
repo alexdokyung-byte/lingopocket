@@ -109,6 +109,70 @@ DE_PRONOUN_FIXES = {
                ex=('Er arbeitet in München.', '그는 뮌헨에서 일해요.', 'He works in Munich.')),
 }
 
+
+# ── 독일어 2차: 문장 첫머리 대문자 때문에 명사로 들어간 기능어·동사 (Gemini 2차 교정표 37건) ──
+DE_CAPITALIZED_FIXES_V2 = {
+    "Ja":     {"action": "normalize", "lemma": "ja",     "pos": "intj", "koGloss": "예, 네; 정말, ~잖아", "enGloss": ["yes", "indeed"]},
+    "Aber":   {"action": "normalize", "lemma": "aber",   "pos": "conj", "koGloss": "그러나, 하지만", "enGloss": ["but", "however"]},
+    "SO":     {"action": "normalize", "lemma": "so",     "pos": "adv",  "koGloss": "그렇게, 이렇게, 그래서", "enGloss": ["so", "thus", "like this"]},
+    "Hier":   {"action": "normalize", "lemma": "hier",   "pos": "adv",  "koGloss": "여기, 이곳에", "enGloss": ["here"]},
+    "Haben":  {"action": "normalize", "lemma": "haben",  "pos": "verb", "koGloss": "가지다, 소유하다; (완료 조동사)", "enGloss": ["to have"]},
+    "Wenn":   {"action": "normalize", "lemma": "wenn",   "pos": "conj", "koGloss": "만약 ~라면, ~할 때", "enGloss": ["if", "when", "whenever"]},
+    "Nein":   {"action": "normalize", "lemma": "nein",   "pos": "intj", "koGloss": "아니요", "enGloss": ["no"]},
+    "AN":     {"action": "normalize", "lemma": "an",     "pos": "prep", "koGloss": "~에 (접촉), ~옆에, (시간) ~에", "enGloss": ["at", "on", "to"]},
+    "Gut":    {"action": "normalize", "lemma": "gut",    "pos": "adj",  "koGloss": "좋은, 잘", "enGloss": ["good", "well"]},
+    "Als":    {"action": "normalize", "lemma": "als",    "pos": "conj", "koGloss": "~할 때 (과거), ~보다, ~로서", "enGloss": ["when", "than", "as"]},
+    "Sein":   {"action": "normalize", "lemma": "sein",   "pos": "verb", "koGloss": "~이다, 있다 (be동사)", "enGloss": ["to be"]},
+    "Mal":    {"action": "normalize", "lemma": "mal",    "pos": "adv",  "koGloss": "한 번, 좀 (~해 봐)", "enGloss": ["once", "just", "times"]},
+    "Jetzt":  {"action": "normalize", "lemma": "jetzt",  "pos": "adv",  "koGloss": "지금, 이제", "enGloss": ["now"]},
+    "Aus":    {"action": "normalize", "lemma": "aus",    "pos": "prep", "koGloss": "~로부터 (출신), ~밖으로, ~로 만든", "enGloss": ["from", "out of", "off"]},
+    "Nichts": {"action": "normalize", "lemma": "nichts", "pos": "pron", "koGloss": "아무것도 (~않다)", "enGloss": ["nothing"]},
+    "Etwas":  {"action": "normalize", "lemma": "etwas",  "pos": "pron", "koGloss": "무언가, 약간, 조금", "enGloss": ["something", "somewhat", "a little"]},
+    "Mehr":   {"action": "normalize", "lemma": "mehr",   "pos": "adv",  "koGloss": "더, 더 많은", "enGloss": ["more"]},
+    "Bitte":  {"action": "normalize", "lemma": "bitte",  "pos": "intj", "koGloss": "부탁합니다, 제발, 천만에요", "enGloss": ["please", "you're welcome"]},
+    "Bis":    {"action": "normalize", "lemma": "bis",    "pos": "prep", "koGloss": "~까지", "enGloss": ["until", "by", "to"]},
+    "Zurück": {"action": "normalize", "lemma": "zurück", "pos": "adv",  "koGloss": "뒤로, 다시, 돌아서", "enGloss": ["back", "backwards"]},
+    "Hallo":  {"action": "normalize", "lemma": "hallo",  "pos": "intj", "koGloss": "안녕, 여보세요", "enGloss": ["hello", "hi"]},
+    "Zwei":   {"action": "normalize", "lemma": "zwei",   "pos": "num",  "koGloss": "둘, 2", "enGloss": ["two"]},
+    "AB":     {"action": "normalize", "lemma": "ab",     "pos": "prep", "koGloss": "~부터 (시간·장소 출발점)", "enGloss": ["from", "starting from", "off"]},
+    "Gerade": {"action": "normalize", "lemma": "gerade", "pos": "adv",  "koGloss": "방금, 마침, 똑바른", "enGloss": ["just", "right now", "straight"]},
+    "OB":     {"action": "normalize", "lemma": "ob",     "pos": "conj", "koGloss": "~인지 아닌지", "enGloss": ["whether", "if"]},
+    "Ach":    {"action": "normalize", "lemma": "ach",    "pos": "intj", "koGloss": "아, 어머, 저런", "enGloss": ["oh", "ah"]},
+    "Hin":    {"action": "normalize", "lemma": "hin",    "pos": "adv",  "koGloss": "저쪽으로, ~를 향해", "enGloss": ["there", "towards", "away"]},
+    "Unter":  {"action": "normalize", "lemma": "unter",  "pos": "prep", "koGloss": "~아래에, ~사이에, ~미만", "enGloss": ["under", "below", "among"]},
+    "Habe":   {"action": "merge", "target": "haben",  "inflections": ["habe"]},
+    "Hast":   {"action": "merge", "target": "haben",  "inflections": ["hast"]},
+    "Muss":   {"action": "merge", "target": "müssen", "inflections": ["muss"]},
+    "Soll":   {"action": "merge", "target": "sollen", "inflections": ["soll"]},
+    "Denke":  {"action": "merge", "target": "denken", "inflections": ["denke"]},
+    "Warte":  {"action": "merge_or_promote", "target": "warten", "pos": "verb", "koGloss": "기다리다", "enGloss": ["to wait"], "inflections": ["warte"]},
+    "IM":     {"action": "contraction", "lemma": "im",  "fallback_target": "in",  "pos": "prep", "koGloss": "~안에 (in dem 축약형)", "enGloss": ["in the"], "if_any": ["zum", "zur"]},
+    "AM":     {"action": "contraction", "lemma": "am",  "fallback_target": "an",  "pos": "prep", "koGloss": "~에, ~옆에 (an dem 축약형)", "enGloss": ["at the", "on the"], "if_any": ["zum", "zur"]},
+    "Des":    {"action": "contraction", "lemma": "des", "fallback_target": "der", "pos": "det",  "koGloss": "그 ~의 (남성·중성 2격 정관사)", "enGloss": ["of the"], "if_any": ["dem", "den"]},
+}
+# 교정표 밖에서 dry-run 스캔으로 찾은 전체 대문자 잡음 카드 (뜻이 비어 있고 독일어 단어가 아님)
+DE_REMOVE_NOISE = {"IS", "ME", "NO", "WE", "EL", "OP", "MM"}
+
+# ── 영어 2차: 사람 이름 카드 ─────────────────────────────────────────────────
+# Gemini 기준(enGloss에 'given name'·'surname' 표지)으로는 0장이 걸림: 이 시드의 인명 카드는
+# 'radiotelephony code word', 'The drug LSD'처럼 엉뚱한 부차 의미로 들어가 있어서, 대문자 카드 80장을
+# 직접 보고 고른 목록으로 지움. 요일·월·국가·국적·언어·도시·종교·기관 약어는 남김.
+EN_REMOVE_NAMES = {
+    "George", "David", "Eddie", "Thomas", "Scott", "William", "Tim", "Lisa", "EMILY", "ALICE", "Arthur",
+    "Lucy", "Gary", "Fred", "Susan", "Jackson", "Gordon", "Jesse", "Abby", "ROY", "Oliver", "Edward",
+    "Nathan", "Rebecca", "Lucas", "Hannah", "Martha", "Ann", "Virginia", "Jacob", "Julian", "HAROLD",
+    "Diana", "FELIX", "Noah", "Adrian", "Donald", "Eli", "Mario", "Allen", "Walt", "Hercules", "Lincoln",
+    # 이름은 아니지만 같은 이유로 걸러낸 대문자 잡음: Met(→ met는 meet로), Rules, LE, II, AII
+    "Met", "Rules", "LE", "II", "AII",
+}
+EN_NAME_MARKERS = re.compile(r"given name|surname|family name|male name|female name", re.I)
+EN_PROTECT_CAPS = set((
+    "Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July "
+    "August September October November December Christmas Easter God Jesus I Herr "
+    "American British Chinese Japanese Korean Italian Russian Jewish Latin Irish European Mexican "
+    "Russia Vietnam Chicago Boston Miami Hollywood Mars FBI CIA"
+).split())
+
 TRACK_ORDER = {'travel': 0, 'daily': 1, 'fluent': 2}
 LEVEL_ORDER = {'A1': 0, 'A2': 1, 'B1': 2, 'B2': 3, 'C1': 4, 'C2': 5}
 VOWELS = set('aeiou')
@@ -271,6 +335,20 @@ def clean_en(data):
             removed_ids.add(c['id'])
             report['removed_noise'].append(f"{c['lemma']} ({c['id']})")
 
+    # 2-b) 사람 이름 카드 제거 (학습 기록 이관 없음: 대신할 단어가 없음)
+    report['removed_names'] = []
+    report['caps_kept'] = []
+    for c in cards:
+        lem = c['lemma']
+        if lem == lem.lower() or c['id'] in removed_ids:
+            continue
+        gloss = ' '.join(c.get('enGloss') or [])
+        if lem in EN_REMOVE_NAMES or (lem not in EN_PROTECT_CAPS and EN_NAME_MARKERS.search(gloss)):
+            removed_ids.add(c['id'])
+            report['removed_names'].append(f"{lem} ({c['id']})")
+        else:
+            report['caps_kept'].append(lem)
+
     # 3) 활용형 카드 병합
     id_aliases = dict((out.get('meta') or {}).get('idAliases') or {})
     merged_lemma_to_base = {}
@@ -343,10 +421,91 @@ def clean_de(data):
         blank = next((w for w in text.split() if w.strip('.,?!').lower() == spec['lemma']), text.split()[0])
         c['examples'] = {'short': make_example(text, ko, en, blank)}
         report['fixed_pronouns'].append(f"{old} → {spec['lemma']}(pron)")
+    clean_de_v2(out, report)
     out['meta']['cardCount'] = len(out['cards'])
     out['meta']['inflectionCount'] = len(out.get('inflectionMap') or {})
-    report.update(cards=len(out['cards']), inflections=len(out.get('inflectionMap') or {}))
+    report.update(cards_before=len(data['cards']), cards=len(out['cards']),
+                  inflections_before=len(data.get('inflectionMap') or {}), inflections=len(out.get('inflectionMap') or {}))
     return out, report
+
+
+def clean_de_v2(out, report):
+    cards = out['cards']
+    infl = out.setdefault('inflectionMap', {})
+    aliases = out['meta'].setdefault('idAliases', {})
+    report.update(normalized=[], merged=[], removed_noise=[], skipped=[])
+    by_exact = {c['lemma']: c for c in cards}
+    removed = set()
+
+    def fix_in_place(c, lemma, pos, ko, en):
+        c['lemma'] = lemma
+        c['pos'] = pos
+        c['koGloss'] = ko
+        c['enGloss'] = list(en)
+        c['grammar'] = {}
+        c['synonyms'] = []
+        if LEVEL_ORDER.get(c.get('level'), 9) > 0 and (c.get('freqRank') or 9999) <= 300:
+            c['level'] = 'A1'
+        by_exact[lemma] = c
+
+    def merge_into(c, target):
+        promote(target, c)
+        aliases[c['id']] = target['id']
+        removed.add(c['id'])
+
+    # normalize 먼저 (haben, an이 생겨야 Habe·Hast·AM이 합쳐질 수 있음)
+    order = sorted(DE_CAPITALIZED_FIXES_V2.items(), key=lambda kv: 0 if kv[1]['action'] == 'normalize' else 1)
+    for src, spec in order:
+        c = by_exact.get(src)
+        if c is None or c['id'] in removed:
+            report['skipped'].append(src)
+            continue
+        act = spec['action']
+        if act == 'normalize':
+            tgt = by_exact.get(spec['lemma'])
+            if tgt is not None and tgt is not c:
+                merge_into(c, tgt)
+                report['merged'].append(f"{src} → {spec['lemma']} (기존 카드에 병합)")
+            else:
+                old = f"{src}({c.get('pos')}, {c.get('koGloss', '')})"
+                fix_in_place(c, spec['lemma'], spec['pos'], spec['koGloss'], spec['enGloss'])
+                report['normalized'].append(f"{old} → {spec['lemma']}({spec['pos']})")
+        elif act in ('merge', 'merge_or_promote'):
+            tgt = by_exact.get(spec['target'])
+            if tgt is not None:
+                merge_into(c, tgt)
+                report['merged'].append(f"{src} → {spec['target']}")
+            elif act == 'merge_or_promote':
+                fix_in_place(c, spec['target'], spec['pos'], spec['koGloss'], spec['enGloss'])
+                report['normalized'].append(f"{src} → {spec['target']}({spec['pos']}, 원형으로 승격)")
+            else:
+                report['skipped'].append(f"{src} (원형 {spec['target']} 없음)")
+                continue
+            for f in spec.get('inflections', []):
+                infl[f] = spec['target']
+        elif act == 'contraction':
+            own_card = any(by_exact.get(x) for x in spec['if_any'])
+            fb = by_exact.get(spec['fallback_target'])
+            if own_card or fb is None:
+                fix_in_place(c, spec['lemma'], spec['pos'], spec['koGloss'], spec['enGloss'])
+                report['normalized'].append(f"{src} → {spec['lemma']}({spec['pos']})")
+            else:
+                merge_into(c, fb)
+                infl[spec['lemma']] = spec['fallback_target']
+                report['merged'].append(f"{src} → {spec['fallback_target']} ({spec['lemma']}는 활용형으로)")
+
+    for c in cards:
+        if c['lemma'] in DE_REMOVE_NOISE:
+            removed.add(c['id'])
+            report['removed_noise'].append(f"{c['lemma']} ({c['id']})")
+    out['cards'] = [c for c in cards if c['id'] not in removed]
+    keys = {c['lemma'].lower() for c in out['cards']}
+    # 카드 표제어와 같은 활용형 키는 앱이 무시하므로 정리
+    out['inflectionMap'] = {k: v for k, v in infl.items() if k.lower() not in keys or k != k.lower()}
+    if not aliases:
+        out['meta'].pop('idAliases', None)
+    # 남은 의심 카드: 전체 대문자 표제어
+    report['remaining_all_caps'] = [c['lemma'] for c in out['cards'] if re.fullmatch(r'[A-ZÄÖÜ]{2,}', c['lemma'])]
 
 
 def dump(obj):
@@ -366,7 +525,8 @@ def main():
     en, en_rep = clean_en(json.loads(en_path.read_text(encoding='utf-8')))
     de, de_rep = clean_de(json.loads(de_path.read_text(encoding='utf-8')))
     if not args.full:
-        en_rep['merged_samples'] = en_rep.pop('merged')[:60]
+        en_rep['merged_samples'] = en_rep.pop('merged')[:20]
+        en_rep['caps_kept'] = en_rep['caps_kept']
     print(json.dumps(en_rep, ensure_ascii=False, indent=2))
     print(json.dumps(de_rep, ensure_ascii=False, indent=2))
     if args.dry_run:
