@@ -188,6 +188,9 @@
     return true;
   }
 
+  // 📘 입문 코스의 초급자 보호 모드가 켜져 있으면 현재 유닛 수준 제한을 지시문에 붙임 (curriculum-guardrail.js)
+  const guardrailBlock = (langId) => window.LP_Curriculum?.buildGuardrailPromptSync?.(langId) || '';
+
   // ── 🎓 강의 만들기 ─────────────────────────────────────────────────────────
   async function generateAcademyLesson(topicInput) {
     ensureAcademyState();
@@ -209,7 +212,7 @@
 - role에는 동사 원형·인칭, 명사 성·수, 관사·전치사 축약 같은 문법 정보를 한국어로 짧게 씁니다.
 - ${langId === 'en' ? '영어는 미국식 일상 표현을 기본으로 합니다.' : langId === 'it' ? '이탈리아어는 여행자가 처음 만난 사람에게 쓰는 존칭(Lei)과 친구 사이 반말(tu) 중 상황에 맞는 쪽을 쓰고, 어느 쪽인지 role에 적습니다.' : '독일어는 처음 만난 사람에게는 존칭(Sie)을 쓰고, 명사는 대문자·관사의 격을 role에 적습니다.'}
 - 2단계 hintBlocks는 정답에 쓰이는 조각을 섞어서, 3단계 hintBlocks는 빈 배열로 둡니다.
-- 한국어 필드는 모두 한국어로, 목표 언어 필드에는 한글 발음 표기를 넣지 않습니다.${ragBlock(langId, topic)}`,
+- 한국어 필드는 모두 한국어로, 목표 언어 필드에는 한글 발음 표기를 넣지 않습니다.${ragBlock(langId, topic)}${guardrailBlock(langId)}`,
         responseSchema: LESSON_SCHEMA,
         taskType: 'chat',
         forceTier: 'standard',
@@ -519,7 +522,7 @@
     try {
       const raw = await callAI({
         prompt: `학습 언어: ${lang.name} (${lang.nativeName})\n사용자가 원하는 상황: "${scenarioText}"`,
-        systemInstruction: `당신은 실전 ${lang.name} 롤플레이 시나리오 설계자입니다. 사용자가 원하는 상황에 맞춰 1) 현실적인 현지인 상대 역할을 정하고 2) 학습자가 대화 중 반드시 해내야 할 구체적이고 확인 가능한 미션 3개(쉬운 것 → 어려운 것 순, 한국어)를 만들고 3) 상대방의 자연스러운 첫 대사를 ${lang.nativeName}로 씁니다. 첫 대사는 짧고(15단어 이내) 학습자가 바로 대답할 수 있어야 합니다.`,
+        systemInstruction: `당신은 실전 ${lang.name} 롤플레이 시나리오 설계자입니다. 사용자가 원하는 상황에 맞춰 1) 현실적인 현지인 상대 역할을 정하고 2) 학습자가 대화 중 반드시 해내야 할 구체적이고 확인 가능한 미션 3개(쉬운 것 → 어려운 것 순, 한국어)를 만들고 3) 상대방의 자연스러운 첫 대사를 ${lang.nativeName}로 씁니다. 첫 대사는 짧고(15단어 이내) 학습자가 바로 대답할 수 있어야 합니다.${guardrailBlock(langId)}`,
         responseSchema: ROLEPLAY_SCHEMA,
         taskType: 'chat',
         forceTier: 'standard',
@@ -616,7 +619,7 @@
   window.renderAiTutorTab = function renderAiTutorTabWithAcademy() {
     ensureAcademyState();
     if (ui.aiSubMode === 'academy') {
-      return `<div class="px-4 pt-4 pb-28 space-y-4">${renderSubModeBar()}${renderAcademyView()}</div>`;
+      return `<div class="px-4 pt-4 pb-28 space-y-4">${renderSubModeBar()}${window.LP_Curriculum?.renderCourseCard?.() || ''}${renderAcademyView()}</div>`;
     }
     let html = prevRenderAiTutorTab();
     html = html.replace(SUBMODE_BAR_RE, renderSubModeBar());

@@ -3547,7 +3547,9 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
 
     function getAllPhrasesForLang(langId = state.activeLang) {
       const custom = state.customPhrases.filter(p => p.lang === langId).map(decorateCustom);
-      return [...custom, ...getBuiltinPhrases(langId)];
+      // 📘 입문 코스(curriculum-guardrail.js)에서 끝낸 유닛의 핵심 문장 (개인 단어장과 따로 관리)
+      const curriculum = window.LP_Curriculum?.getEnrolledPhrasesSync?.(langId) || [];
+      return [...custom, ...curriculum, ...getBuiltinPhrases(langId)];
     }
 
     function getAllPhrasesAcrossAllLangs() {
@@ -8424,5 +8426,6 @@ render();
   </script>
   <script src="adaptive-it.js"></script>
   <script src="academy-tutor.js"></script>
+  <script src="curriculum-guardrail.js"></script>
 </body>
 </html>
