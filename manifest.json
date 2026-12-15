@@ -1,27 +1,27 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T15:01:43Z",
+  "generatedAt": "2026-12-15T15:47:12Z",
   "isDemo": false,
   "languages": {
     "en": {
       "file": "seed-en.json",
-      "cardCount": 3579,
-      "inflectionCount": 4513,
-      "sizeKB": 3542.1
+      "cardCount": 3549,
+      "inflectionCount": 4504,
+      "sizeKB": 3545.4
     },
     "it": {
       "file": "seed-it.json",
-      "cardCount": 3044,
-      "inflectionCount": 15203,
-      "sizeKB": 3099.4
+      "cardCount": 2829,
+      "inflectionCount": 15420,
+      "sizeKB": 2974.1
     },
     "de": {
       "file": "seed-de.json",
-      "cardCount": 3010,
-      "inflectionCount": 15060,
-      "sizeKB": 3291.2
+      "cardCount": 2958,
+      "inflectionCount": 15147,
+      "sizeKB": 3255.7
     }
   },
-  "buildId": "20261215153036",
+  "buildId": "20261215154712",
   "refinedAt": "2026-12-14T16:13:57Z"
 }

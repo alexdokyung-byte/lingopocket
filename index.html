@@ -2922,7 +2922,9 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
         const cleanInfl = {};
         Object.entries(infl).forEach(([k, v]) => {
           // 영어·독일어는 정제된 시드에 is·am, im·am(in/an dem) 같은 2글자 활용형이 있어 2글자까지 허용
-          if (!k || k.length < (lang === 'it' ? 3 : 2) || lemmaMap.has(k) || !lemmaMap.has(String(v).toLowerCase())) return;
+          // 이탈리아어 2글자는 원형이 긴 동사일 때만 (so→sapere 허용, lo→la 같은 오염은 차단)
+          const minLen = lang === 'it' && String(v).length < 4 ? 3 : 2;
+          if (!k || k.length < minLen || lemmaMap.has(k) || !lemmaMap.has(String(v).toLowerCase())) return;
           cleanInfl[k] = v;
         });
         payload.inflectionMap = cleanInfl;
