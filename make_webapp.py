@@ -36,7 +36,7 @@ def main():
     if (ROOT / "app.css").exists():
         copy(ROOT / "app.css", OUT / "app.css")  # 미리 만든 화면 스타일 (깜빡임 방지)
     # 확장 모듈 (index.html 맨 아래에서 불러오는 .js 파일)
-    for name in ("adaptive-it.js", "academy-tutor.js", "curriculum-guardrail.js"):
+    for name in ("adaptive-it.js", "academy-tutor.js", "curriculum-guardrail.js", "graph-linker.js"):
         if (ROOT / name).exists():
             copy(ROOT / name, OUT / name)
     manifest = (ROOT / "manifest.webmanifest").read_text(encoding="utf-8").replace('"src": "icons/', '"src": "')

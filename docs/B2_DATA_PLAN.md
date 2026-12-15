@@ -1,0 +1,51 @@
+# 언어별 5,500~6,000단어 B2 확장 — 데이터 수급 방안
+
+현재: en 3,579 · it 3,044 · de 3,010장 (A1~B1, track travel/daily/fluent).
+목표: 언어별 5,500~6,000장, 새로 넣는 2,000~2,900장은 `level: "B2"`, `track: "fluent"`.
+
+## 1. 단어 목록(어떤 단어를 넣을지)
+
+| 용도 | 출처 | 라이선스 | 메모 |
+|---|---|---|---|
+| 빈도 순위 (3개 언어) | [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (OpenSubtitles 2016/2018) | 목록 CC BY-SA 4.0, 코드 MIT | 지금 시드의 `freqRank` 출처. 50k 목록에서 현재 시드에 없는 순위 3,000~9,000 구간을 후보로 씀 |
+| 빈도 보정 | [wordfreq](https://pypi.python.org/pypi/wordfreq) | 데이터 CC BY-SA 4.0 | 자막 편향(욕설·인명) 보정용으로 Zipf 값을 함께 봄 |
+| CEFR 등급 (en) | [EFLLex](https://cental.uclouvain.be/cefrlex/efllex/) (CEFRLex) | 다운로드 페이지의 조건 확인 필요 | 교재 코퍼스 기반 A1~C1 빈도 분포 → B2 판정 근거 |
+| CEFR 등급 (de) | DAFlex (CEFRLex) | 위와 같음 | |
+| CEFR 등급 (it) | 공개 CEFR 어휘표 없음 | — | 빈도 순위 + 아래 '등급 추정 규칙'으로 판정 |
+
+쓰지 않는 것: Oxford 3000/5000, English Vocabulary Profile, Goethe·telc 단어 목록, Profilo della lingua italiana 등 출판사·기관 목록은 저작권이 있어 앱 데이터에 그대로 넣지 않습니다(참고만).
+
+등급 추정 규칙(CEFR 표가 없거나 단어가 표에 없을 때):
+- 빈도 순위 3,000~6,000 → B2 후보, 6,000~9,000 → B2(학술·뉴스 어휘만) 
+- en/de는 EFLLex·DAFlex에서 B2 이하로 처음 나오는 단어 우선
+- 인명·지명·욕설·감탄사·자막 잡음(uh, hmm)은 제외 (clean_seeds.py의 규칙 재사용)
+
+## 2. 카드 내용(뜻·예문·문법)
+
+| 필드 | 출처 | 라이선스 |
+|---|---|---|
+| 품사·IPA·활용형(inflectionMap)·영어 뜻·동의어 | [Kaikki.org / wiktextract](https://github.com/tatuylonen/wiktextract) | CC BY-SA (위키낱말사전) |
+| 예문 (short/long) | Tatoeba | CC BY 2.0 FR |
+| 한국어 뜻(koGloss)·예문 번역 | 위키낱말사전 번역 항목 → 없으면 앱의 AI 보강(enrichSeedCardsBatch) | CC BY-SA / 사용자 키 |
+| crossLang | 위키낱말사전 번역 항목 | CC BY-SA |
+
+지금 시드와 같은 파이프라인이라 스키마 변경이 없습니다. CC BY-SA 데이터가 들어가므로 앱 정보 화면의 출처 표기(meta.sources)를 유지해야 합니다.
+
+## 3. 품질 기준 (이번 PR까지 정제에서 나온 문제 재발 방지)
+- 같은 소문자 표제어가 이미 있으면 새 카드를 만들지 않음 (May/may처럼 뜻이 다른 경우만 예외)
+- 활용형을 표제어로 만들지 않음: 위키낱말사전에서 'form-of'만 있는 항목은 기본형으로 합침
+- 독일어: 대문자 표제어는 명사일 때만, 형용사 어미형(schönen, Blaue)·동사 1인칭(Hasse, Lese)은 제외
+- 희귀 뜻 우선 금지: 뜻이 여러 개면 Tatoeba 예문에서 실제로 쓰인 뜻을 첫 번째로 (예: Tage ≠ '생리', jungen ≠ '낳다')
+- 예문 없는 카드는 B2에 넣지 않음 (스마트 세션·연결 카드에 못 씀)
+- 넣은 뒤 `scripts/build_seed_graph.py`를 다시 돌려 어족·연어 연결을 갱신
+
+## 4. 용량
+카드 1장 ≈ 1KB → 언어당 +2.5MB 안팎 (seed 3MB → 5.5~6MB). IndexedDB·서비스 워커 캐시는 문제없지만
+첫 다운로드가 커지므로, B2 카드는 `seed-{lang}-b2.json`으로 분리해 '플루언트 트랙'을 처음 고를 때 받는 방식을 권장.
+(SeedDBManager가 언어별 1파일 구조라 분리하려면 indexSeed에 병합 로직 추가가 필요 — 다음 단계 작업)
+
+## 5. 진행 순서 제안
+1. (Gemini) 후보 추출: FrequencyWords 50k에서 시드에 없는 순위 3,000~9,000 단어 → EFLLex/DAFlex 등급 붙여 언어별 3,500개 후보 목록
+2. (Claude) 후보를 위 품질 기준으로 걸러 2,000~2,900개로 확정, Kaikki·Tatoeba로 카드 생성 스크립트 작성
+3. (Claude) seed-*-b2.json 분리 로딩 + 테스트 → PR
+4. 학습 데이터(state.srs) 영향 없음: 새 카드 ID는 현재 최대 번호 뒤에 이어 붙임

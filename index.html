@@ -3597,6 +3597,15 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
           pushUnique({ kind: 'phrase', id: mp.id, phrase: mp, stage });
         }
 
+        // 2.5) 🕸️ 연결 단어 1개: 이미 복습 중인 단어의 어족·연어 중 아직 안 배운 카드 (graph-linker.js)
+        //      초급자 보호 모드가 켜져 있으면 넣지 않음
+        if (picked.length < 6 && window.LP_GraphLinker) {
+          try {
+            const [bridge] = window.LP_GraphLinker.pickBridgeCards(langId, { count: 1, excludeIds: [...usedIds] });
+            if (bridge) pushUnique({ kind: 'seed', id: bridge.card.id, card: bridge.card, stage: 1, bridgeReason: bridge.reason });
+          } catch (e) {}
+        }
+
         // 3) 시드 DB에서 아직 안 본 신규 트랙 단어 채우기 (최대 6개까지)
         if (seedCards.length > 0) {
           const unseenSeeds = seedCards.filter(c => !state.srs[c.id] && (c.examples?.short || c.examples?.long));
@@ -3621,7 +3630,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
           if (item.kind === 'seed') {
             const preferLong = item.stage >= 3;
             const p = seedCardToPhrase(item.card, langId, preferLong);
-            return p ? { ...p, scaffoldStage: item.stage } : null;
+            return p ? { ...p, scaffoldStage: item.stage, ...(item.bridgeReason ? { bridgeReason: item.bridgeReason } : {}) } : null;
           }
           return { ...item.phrase, scaffoldStage: item.stage };
         }).filter(Boolean);
@@ -7154,6 +7163,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
                     </div>
                   </div>
                   ${sc?.crossLang?.falseFriend ? `<div class="bg-[#FFF1F2] border border-[#FECDD3] rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-[#BE123C]">⚠️ 가짜 친구 주의: ${escapeHtml(sc.crossLang.falseFriend.warning)}</div>` : ''}
+                  ${sc && window.LP_GraphLinker ? window.LP_GraphLinker.renderNetworkSectionHtml(p.lang || state.activeLang, sc) : ''}
                   ${crossPairs.length ? `<div class="flex items-center gap-1.5 flex-wrap text-[10px] font-bold text-[#475569]"><span class="text-[#94A3B8]">🔗 3개국어 연결:</span>${crossPairs.map(([k, v]) => `<span class="px-1.5 py-0.5 rounded-md bg-[#F8FAFC] border border-[#E2E8F0]">${BUILTIN_CURRICULUM[k].flag} ${escapeHtml(v)}</span>`).join('')}</div>` : ''}
                   ${sc ? `
                     <div class="flex items-center gap-1.5 flex-wrap pt-1">
@@ -7799,7 +7809,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
             </div>
             <div class="text-[#FF4B4B] font-black text-sm">❤️ ∞</div>
           </div>
-          <div class="flex-1 px-4 pt-4 pb-48 overflow-y-auto">${bodyHtml}</div>
+          <div class="flex-1 px-4 pt-4 pb-48 overflow-y-auto">${q.phrase?.bridgeReason ? `<div class="mb-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#EEF2FF] border border-[#C7D2FE] text-[11px] font-black text-[#4338CA]" data-bridge-badge>${escapeHtml(q.phrase.bridgeReason)} · 새 연결 단어</div>` : ''}${bodyHtml}</div>
           ${fb ? `
             <div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[520px] p-4 safe-bottom z-40 border-t-2 animate-pop ${fb.isCorrect ? 'bg-[#D7FFB8] border-[#58CC02]' : 'bg-[#FFDFE0] border-[#FF4B4B]'}">
               <div class="flex items-start gap-3 mb-3">
@@ -8600,5 +8610,6 @@ render();
   <script src="adaptive-it.js"></script>
   <script src="academy-tutor.js"></script>
   <script src="curriculum-guardrail.js"></script>
+  <script src="graph-linker.js"></script>
 </body>
 </html>
