@@ -1,0 +1,919 @@
+{
+  "version": 1,
+  "it": [
+    {
+      "id": "it-u01",
+      "unit": 1,
+      "phase": 0,
+      "phaseTitle": "소리·읽기 규칙",
+      "title": "이탈리아어 철자와 발음 규칙 (c/g, gl, gn, sc)",
+      "maxWords": 3,
+      "allowedGrammar": [
+        "단어 읽기",
+        "인사 표현",
+        "기본 강세 위치"
+      ],
+      "forbiddenGrammar": [
+        "동사 활용 설명",
+        "전치사 축약",
+        "과거시제",
+        "접속법",
+        "복문"
+      ],
+      "seedLemmas": [
+        "ciao",
+        "grazie",
+        "prego",
+        "buongiorno",
+        "scusa"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:it:u01:01",
+          "target": "Buongiorno!",
+          "ko": "좋은 아침입니다 / 안녕하세요",
+          "note": "gn은 한국어 '뇨/뉴'에 가까운 경구개 비음"
+        },
+        {
+          "id": "curr:it:u01:02",
+          "target": "Ciao, grazie!",
+          "ko": "안녕, 고마워!",
+          "note": "ci는 '치', zie는 '찌에'로 발음"
+        },
+        {
+          "id": "curr:it:u01:03",
+          "target": "Scusa, per favore.",
+          "ko": "실례합니다, 부탁해요.",
+          "note": "scu는 '스쿠'로 발음 (sci/sce만 '쉬/셰')"
+        }
+      ],
+      "unlocksDrill": "listen-read"
+    },
+    {
+      "id": "it-u02",
+      "unit": 2,
+      "phase": 1,
+      "phaseTitle": "생존 청크",
+      "title": "정중하게 요청하기 (Vorrei + 명사)",
+      "maxWords": 5,
+      "allowedGrammar": [
+        "Vorrei + 단수 명사",
+        "부정관사 un/una",
+        "per favore"
+      ],
+      "forbiddenGrammar": [
+        "과거시제",
+        "접속법",
+        "복합 전치사 축약",
+        "관계대명사"
+      ],
+      "seedLemmas": [
+        "caffè",
+        "acqua",
+        "pizza",
+        "tavolo",
+        "conto"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:it:u02:01",
+          "target": "Vorrei un caffè, per favore.",
+          "ko": "커피 한 잔 주세요.",
+          "note": "남성 단수 명사 앞 부정관사 un"
+        },
+        {
+          "id": "curr:it:u02:02",
+          "target": "Vorrei una pizza.",
+          "ko": "피자 한 판 주문하고 싶어요.",
+          "note": "여성 단수 명사 앞 부정관사 una"
+        },
+        {
+          "id": "curr:it:u02:03",
+          "target": "Vorrei un tavolo per due.",
+          "ko": "두 명 자리 부탁합니다.",
+          "note": "Vorrei + [명사] 고정 틀 활용"
+        }
+      ],
+      "unlocksDrill": "slot-fill"
+    },
+    {
+      "id": "it-u03",
+      "unit": 3,
+      "phase": 1,
+      "phaseTitle": "생존 청크",
+      "title": "위치 묻기 (Dov'è + 정관사 명사)",
+      "maxWords": 5,
+      "allowedGrammar": [
+        "Dov'è + 단수 명사",
+        "정관사 il/la/l'",
+        "기본 장소 명사"
+      ],
+      "forbiddenGrammar": [
+        "복수형 명사",
+        "전치사 축약(al/alla)",
+        "과거시제"
+      ],
+      "seedLemmas": [
+        "dove",
+        "stazione",
+        "bagno",
+        "hotel",
+        "uscita"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:it:u03:01",
+          "target": "Dov'è il bagno?",
+          "ko": "화장실이 어디예요?",
+          "note": "Dove + è 축약형 Dov'è"
+        },
+        {
+          "id": "curr:it:u03:02",
+          "target": "Dov'è la stazione?",
+          "ko": "기차역이 어디에 있나요?",
+          "note": "여성 명사 stazione 앞 정관사 la"
+        },
+        {
+          "id": "curr:it:u03:03",
+          "target": "Dov'è l'uscita?",
+          "ko": "출구가 어디예요?",
+          "note": "모음 시작 단수 명사 앞 정관사 l'"
+        }
+      ],
+      "unlocksDrill": "slot-fill"
+    },
+    {
+      "id": "it-u04",
+      "unit": 4,
+      "phase": 1,
+      "phaseTitle": "생존 청크",
+      "title": "가격과 수량 묻기 (Quanto costa / Vorrei due...)",
+      "maxWords": 6,
+      "allowedGrammar": [
+        "Quanto costa + 단수 명사",
+        "기본 숫자 1~10",
+        "Vorrei + 복수 명사"
+      ],
+      "forbiddenGrammar": [
+        "불규칙 복수 고급형",
+        "과거시제",
+        "비교급"
+      ],
+      "seedLemmas": [
+        "quanto",
+        "costare",
+        "biglietto",
+        "due",
+        "euro"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:it:u04:01",
+          "target": "Quanto costa questo?",
+          "ko": "이거 얼마예요?",
+          "note": "단수 사물 가격 질문 고정 패턴"
+        },
+        {
+          "id": "curr:it:u04:02",
+          "target": "Quanto costa un biglietto?",
+          "ko": "표 한 장에 얼마예요?",
+          "note": "Quanto costa + [단수 명사]"
+        },
+        {
+          "id": "curr:it:u04:03",
+          "target": "Vorrei due biglietti, per favore.",
+          "ko": "표 두 장 주세요.",
+          "note": "남성 명사 -o → 복수 -i 변화"
+        }
+      ],
+      "unlocksDrill": "slot-fill"
+    },
+    {
+      "id": "it-u05",
+      "unit": 5,
+      "phase": 2,
+      "phaseTitle": "동사 뼈대",
+      "title": "상태와 정체성 말하기 (essere 현재 단수형)",
+      "maxWords": 6,
+      "allowedGrammar": [
+        "essere 현재(sono/sei/è)",
+        "주어 생략 규칙",
+        "형용사 성 일치(-o/-a)"
+      ],
+      "forbiddenGrammar": [
+        "essere 복수형",
+        "수동태",
+        "과거시제"
+      ],
+      "seedLemmas": [
+        "essere",
+        "amico",
+        "italiano",
+        "pronto",
+        "stanco"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:it:u05:01",
+          "target": "Sono coreano.",
+          "ko": "저는 한국인입니다. (남성 화자)",
+          "note": "동사 어미에 인칭이 드러나므로 io 생략"
+        },
+        {
+          "id": "curr:it:u05:02",
+          "target": "Sono coreana.",
+          "ko": "저는 한국인입니다. (여성 화자)",
+          "note": "주어 성별에 맞춰 형용사 어미 -a 일치"
+        },
+        {
+          "id": "curr:it:u05:03",
+          "target": "Il treno è pronto.",
+          "ko": "기차가 준비되었습니다.",
+          "note": "3인칭 단수 è 사용"
+        }
+      ],
+      "unlocksDrill": "verb-build"
+    },
+    {
+      "id": "it-u06",
+      "unit": 6,
+      "phase": 2,
+      "phaseTitle": "동사 뼈대",
+      "title": "소유와 필요 표현하기 (avere 현재 단수형)",
+      "maxWords": 6,
+      "allowedGrammar": [
+        "avere 현재(ho/hai/ha)",
+        "avere fame/sete/fretta 관용구"
+      ],
+      "forbiddenGrammar": [
+        "passato prossimo 조동사 용법",
+        "목적격 대명사 결합"
+      ],
+      "seedLemmas": [
+        "avere",
+        "prenotazione",
+        "tempo",
+        "fame",
+        "sete"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:it:u06:01",
+          "target": "Ho una prenotazione.",
+          "ko": "예약이 있습니다.",
+          "note": "h는 묵음, '오'로 발음"
+        },
+        {
+          "id": "curr:it:u06:02",
+          "target": "Hai tempo oggi?",
+          "ko": "오늘 시간 있어요?",
+          "note": "억양만 올려 의문문 완성"
+        },
+        {
+          "id": "curr:it:u06:03",
+          "target": "Ho molta sete.",
+          "ko": "목이 많이 말라요.",
+          "note": "이탈리아어는 배고픔/목마름을 avere로 표현"
+        }
+      ],
+      "unlocksDrill": "verb-build"
+    },
+    {
+      "id": "it-u07",
+      "unit": 7,
+      "phase": 2,
+      "phaseTitle": "동사 뼈대",
+      "title": "일상 동작 말하기 (-are 규칙동사 현재형)",
+      "maxWords": 7,
+      "allowedGrammar": [
+        "-are 규칙동사 현재(parlo/parli/parla)",
+        "un po' di + 명사"
+      ],
+      "forbiddenGrammar": [
+        "-ere/-ire 불규칙",
+        "과거시제",
+        "재귀동사"
+      ],
+      "seedLemmas": [
+        "parlare",
+        "mangiare",
+        "cercare",
+        "aspettare",
+        "lavorare"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:it:u07:01",
+          "target": "Parlo un po' di italiano.",
+          "ko": "저는 이탈리아어를 조금 해요.",
+          "note": "parlare → 1인칭 단수 parlo"
+        },
+        {
+          "id": "curr:it:u07:02",
+          "target": "Cerco un albergo vicino.",
+          "ko": "근처 호텔을 찾고 있어요.",
+          "note": "cercare → 1인칭 단수 cerco"
+        },
+        {
+          "id": "curr:it:u07:03",
+          "target": "Aspetto il treno qui.",
+          "ko": "여기서 기차를 기다려요.",
+          "note": "aspettare → 1인칭 단수 aspetto"
+        }
+      ],
+      "unlocksDrill": "verb-build"
+    },
+    {
+      "id": "it-u08",
+      "unit": 8,
+      "phase": 2,
+      "phaseTitle": "동사 뼈대",
+      "title": "이동과 의지 말하기 (andare / volere / potere)",
+      "maxWords": 7,
+      "allowedGrammar": [
+        "andare 현재(vado/vai/va)",
+        "potere/volere + 동사원형",
+        "a/in + 장소"
+      ],
+      "forbiddenGrammar": [
+        "전치사 정관사 축약 고급형",
+        "조건법 과거"
+      ],
+      "seedLemmas": [
+        "andare",
+        "potere",
+        "volere",
+        "pagare",
+        "entrare"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:it:u08:01",
+          "target": "Vado in stazione.",
+          "ko": "저는 기차역에 갑니다.",
+          "note": "andare 불규칙 1인칭 vado"
+        },
+        {
+          "id": "curr:it:u08:02",
+          "target": "Posso pagare con carta?",
+          "ko": "카드로 결제할 수 있나요?",
+          "note": "potere(posso) + 동사원형(pagare)"
+        },
+        {
+          "id": "curr:it:u08:03",
+          "target": "Voglio prendere questo treno.",
+          "ko": "이 기차를 타고 싶어요.",
+          "note": "volere(voglio) + 동사원형(prendere)"
+        }
+      ],
+      "unlocksDrill": "verb-build"
+    },
+    {
+      "id": "it-u09",
+      "unit": 9,
+      "phase": 3,
+      "phaseTitle": "단문·상황 확장",
+      "title": "부정문과 의문사 질문 (non / quando / perché)",
+      "maxWords": 8,
+      "allowedGrammar": [
+        "non + 동사 부정문",
+        "의문사(Quando/Perché/Come)",
+        "기본 전치사(per/di/a)"
+      ],
+      "forbiddenGrammar": [
+        "이중 부정 고급형",
+        "접속법",
+        "관계절"
+      ],
+      "seedLemmas": [
+        "non",
+        "quando",
+        "partire",
+        "capire",
+        "adesso"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:it:u09:01",
+          "target": "Non capisco bene, scusa.",
+          "ko": "죄송하지만 잘 이해하지 못했어요.",
+          "note": "동사 바로 앞에 non 위치"
+        },
+        {
+          "id": "curr:it:u09:02",
+          "target": "Quando parte il prossimo treno?",
+          "ko": "다음 기차는 언제 출발하나요?",
+          "note": "의문사 Quando + 동사 + 주어"
+        },
+        {
+          "id": "curr:it:u09:03",
+          "target": "Non ho contanti adesso.",
+          "ko": "지금 현금이 없어요.",
+          "note": "non + avere 현재형 결합"
+        }
+      ],
+      "unlocksDrill": "7sec-drill"
+    },
+    {
+      "id": "it-u10",
+      "unit": 10,
+      "phase": 3,
+      "phaseTitle": "단문·상황 확장",
+      "title": "실전 통합 주문·길찾기 롤플레이 입문",
+      "maxWords": 9,
+      "allowedGrammar": [
+        "Unit 1~9 전체 문법",
+        "전치사 per/con/senza",
+        "정중 요청 + 이유 설명"
+      ],
+      "forbiddenGrammar": [
+        "접속법",
+        "원격과거",
+        "수동태"
+      ],
+      "seedLemmas": [
+        "menu",
+        "consigliare",
+        "senza",
+        "subito",
+        "grazie"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:it:u10:01",
+          "target": "Cosa mi consiglia oggi?",
+          "ko": "오늘 무엇을 추천해 주시나요?",
+          "note": "식당 실전 회화 핵심 질문"
+        },
+        {
+          "id": "curr:it:u10:02",
+          "target": "Vorrei questo piatto senza cipolla.",
+          "ko": "이 요리를 양파 빼고 주세요.",
+          "note": "senza + 명사로 조건 추가"
+        },
+        {
+          "id": "curr:it:u10:03",
+          "target": "Possiamo avere il conto, per favore?",
+          "ko": "계산서 좀 주시겠어요?",
+          "note": "1인칭 복수 possiamo 활용"
+        }
+      ],
+      "unlocksDrill": "roleplay"
+    }
+  ],
+  "de": [
+    {
+      "id": "de-u01",
+      "unit": 1,
+      "phase": 0,
+      "phaseTitle": "소리·읽기 규칙",
+      "title": "독일어 철자와 발음 규칙 (ä/ö/ü, ei/ie, ch/sch)",
+      "maxWords": 3,
+      "allowedGrammar": [
+        "단어 읽기",
+        "인사 표현",
+        "이중모음 장단음 구분"
+      ],
+      "forbiddenGrammar": [
+        "격변화 설명",
+        "분리동사",
+        "과거시제",
+        "종속절"
+      ],
+      "seedLemmas": [
+        "hallo",
+        "danke",
+        "bitte",
+        "tschüss",
+        "entschuldigung"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:de:u01:01",
+          "target": "Guten Morgen!",
+          "ko": "좋은 아침입니다!",
+          "note": "어말 -en은 약하게 발음"
+        },
+        {
+          "id": "curr:de:u01:02",
+          "target": "Danke schön!",
+          "ko": "정말 감사합니다!",
+          "note": "sch는 '쉬', ö는 입술을 둥글게 '외'"
+        },
+        {
+          "id": "curr:de:u01:03",
+          "target": "Entschuldigung, bitte.",
+          "ko": "실례합니다, 저기요.",
+          "note": "sch + u + l + di + gung 음절 끊어 읽기"
+        }
+      ],
+      "unlocksDrill": "listen-read"
+    },
+    {
+      "id": "de-u02",
+      "unit": 2,
+      "phase": 1,
+      "phaseTitle": "생존 청크",
+      "title": "정중하게 요청하기 (Ich möchte + 명사)",
+      "maxWords": 5,
+      "allowedGrammar": [
+        "Ich möchte + 4격 명사",
+        "부정관사 ein/eine/einen",
+        "bitte"
+      ],
+      "forbiddenGrammar": [
+        "형용사 어미 변화",
+        "과거시제",
+        "종속절"
+      ],
+      "seedLemmas": [
+        "kaffee",
+        "wasser",
+        "rechnung",
+        "tisch",
+        "bitte"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:de:u02:01",
+          "target": "Ich möchte einen Kaffee, bitte.",
+          "ko": "커피 한 잔 주세요.",
+          "note": "남성 명사 Kaffee의 4격(목적격) einen"
+        },
+        {
+          "id": "curr:de:u02:02",
+          "target": "Ich möchte ein Wasser, bitte.",
+          "ko": "물 한 병 주세요.",
+          "note": "중성 명사 Wasser는 1격·4격 동일하게 ein"
+        },
+        {
+          "id": "curr:de:u02:03",
+          "target": "Die Rechnung, bitte.",
+          "ko": "계산서 부탁합니다.",
+          "note": "여성 명사 Rechnung 앞 정관사 die"
+        }
+      ],
+      "unlocksDrill": "slot-fill"
+    },
+    {
+      "id": "de-u03",
+      "unit": 3,
+      "phase": 1,
+      "phaseTitle": "생존 청크",
+      "title": "위치 묻기 (Wo ist + 정관사 명사)",
+      "maxWords": 5,
+      "allowedGrammar": [
+        "Wo ist + 1격 단수 명사",
+        "정관사 der/die/das"
+      ],
+      "forbiddenGrammar": [
+        "3격 전치사 결합",
+        "복수형",
+        "과거시제"
+      ],
+      "seedLemmas": [
+        "wo",
+        "bahnhof",
+        "toilette",
+        "ausgang",
+        "hotel"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:de:u03:01",
+          "target": "Wo ist die Toilette?",
+          "ko": "화장실이 어디예요?",
+          "note": "여성 명사 Toilette → die"
+        },
+        {
+          "id": "curr:de:u03:02",
+          "target": "Wo ist der Bahnhof?",
+          "ko": "기차역이 어디에 있나요?",
+          "note": "남성 명사 Bahnhof → der"
+        },
+        {
+          "id": "curr:de:u03:03",
+          "target": "Wo ist das Gleis?",
+          "ko": "플랫폼이 어디예요?",
+          "note": "중성 명사 Gleis → das"
+        }
+      ],
+      "unlocksDrill": "slot-fill"
+    },
+    {
+      "id": "de-u04",
+      "unit": 4,
+      "phase": 1,
+      "phaseTitle": "생존 청크",
+      "title": "가격과 수량 묻기 (Was kostet / Wie viel kostet)",
+      "maxWords": 6,
+      "allowedGrammar": [
+        "Was kostet + 단수 명사",
+        "숫자 1~10",
+        "Ich nehme + 명사"
+      ],
+      "forbiddenGrammar": [
+        "복수 동사 변화",
+        "과거시제",
+        "비교급"
+      ],
+      "seedLemmas": [
+        "kosten",
+        "fahrkarte",
+        "zwei",
+        "euro",
+        "nehmen"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:de:u04:01",
+          "target": "Was kostet das?",
+          "ko": "이거 얼마예요?",
+          "note": "단수 가격 질문 가장 자연스러운 표현"
+        },
+        {
+          "id": "curr:de:u04:02",
+          "target": "Was kostet eine Fahrkarte?",
+          "ko": "승차권 한 장에 얼마예요?",
+          "note": "여성 명사 Fahrkarte → eine"
+        },
+        {
+          "id": "curr:de:u04:03",
+          "target": "Ich nehme zwei Fahrkarten.",
+          "ko": "승차권 두 장으로 할게요.",
+          "note": "주문 결정 시 Ich nehme ~ 활용"
+        }
+      ],
+      "unlocksDrill": "slot-fill"
+    },
+    {
+      "id": "de-u05",
+      "unit": 5,
+      "phase": 2,
+      "phaseTitle": "동사 뼈대",
+      "title": "상태와 정체성 말하기 (sein 현재형 + V2 어순)",
+      "maxWords": 6,
+      "allowedGrammar": [
+        "sein 현재(bin/bist/ist/sind)",
+        "평서문 동사 2번째 자리(V2)"
+      ],
+      "forbiddenGrammar": [
+        "과거분사",
+        "수동태",
+        "종속절"
+      ],
+      "seedLemmas": [
+        "sein",
+        "freund",
+        "tourist",
+        "fertig",
+        "müde"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:de:u05:01",
+          "target": "Ich bin aus Korea.",
+          "ko": "저는 한국에서 왔어요.",
+          "note": "1인칭 단수 sein → bin (동사 2번째 위치)"
+        },
+        {
+          "id": "curr:de:u05:02",
+          "target": "Sind Sie bereit?",
+          "ko": "준비되셨나요? (존칭)",
+          "note": "의문문은 동사가 문장 맨 앞에 위치"
+        },
+        {
+          "id": "curr:de:u05:03",
+          "target": "Der Zug ist pünktlich.",
+          "ko": "기차가 정시에 옵니다.",
+          "note": "3인칭 단수 sein → ist"
+        }
+      ],
+      "unlocksDrill": "verb-build"
+    },
+    {
+      "id": "de-u06",
+      "unit": 6,
+      "phase": 2,
+      "phaseTitle": "동사 뼈대",
+      "title": "소유와 예약 말하기 (haben 현재형 + 4격)",
+      "maxWords": 6,
+      "allowedGrammar": [
+        "haben 현재(habe/hast/hat/haben)",
+        "4격 목적어(einen/eine/ein)"
+      ],
+      "forbiddenGrammar": [
+        "현재완료(Perfekt)",
+        "관계대명사"
+      ],
+      "seedLemmas": [
+        "haben",
+        "reservierung",
+        "zeit",
+        "hunger",
+        "durst"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:de:u06:01",
+          "target": "Ich habe eine Reservierung.",
+          "ko": "예약이 있습니다.",
+          "note": "haben 1인칭 habe + 여성 4격 eine"
+        },
+        {
+          "id": "curr:de:u06:02",
+          "target": "Haben Sie heute Zeit?",
+          "ko": "오늘 시간 있으세요?",
+          "note": "존칭 Sie 의문문: 동사 Haben 선두 배치"
+        },
+        {
+          "id": "curr:de:u06:03",
+          "target": "Ich habe großen Durst.",
+          "ko": "목이 많이 말라요.",
+          "note": "Durst(남성) 4격 관용 표현"
+        }
+      ],
+      "unlocksDrill": "verb-build"
+    },
+    {
+      "id": "de-u07",
+      "unit": 7,
+      "phase": 2,
+      "phaseTitle": "동사 뼈대",
+      "title": "일상 동작 말하기 (규칙동사 현재형: -e / -st / -t / -en)",
+      "maxWords": 7,
+      "allowedGrammar": [
+        "규칙동사 현재 어미 변화",
+        "시간 부사(heute/jetzt) 문두 도치(V2)"
+      ],
+      "forbiddenGrammar": [
+        "분리전철 동사",
+        "과거시제"
+      ],
+      "seedLemmas": [
+        "sprechen",
+        "suchen",
+        "bleiben",
+        "kaufen",
+        "deutsch"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:de:u07:01",
+          "target": "Ich spreche ein bisschen Deutsch.",
+          "ko": "저는 독일어를 조금 해요.",
+          "note": "1인칭 단수 어미 -e"
+        },
+        {
+          "id": "curr:de:u07:02",
+          "target": "Ich suche ein Hotel.",
+          "ko": "호텔을 찾고 있어요.",
+          "note": "suchen → ich suche"
+        },
+        {
+          "id": "curr:de:u07:03",
+          "target": "Jetzt bleibe ich hier.",
+          "ko": "지금은 여기에 머물러요.",
+          "note": "Jetzt가 1번 자리에 오면 동사 bleibe가 2번 자리 고정"
+        }
+      ],
+      "unlocksDrill": "verb-build"
+    },
+    {
+      "id": "de-u08",
+      "unit": 8,
+      "phase": 2,
+      "phaseTitle": "동사 뼈대",
+      "title": "화법조동사와 문장 괄호 구조 (können / wollen + 동사원형)",
+      "maxWords": 7,
+      "allowedGrammar": [
+        "können/wollen 현재형",
+        "문장 괄호(조동사 2번 자리 + 동사원형 맨 끝)"
+      ],
+      "forbiddenGrammar": [
+        "종속절 어순",
+        "과거시제"
+      ],
+      "seedLemmas": [
+        "können",
+        "wollen",
+        "bezahlen",
+        "fahren",
+        "karte"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:de:u08:01",
+          "target": "Kann ich mit Karte bezahlen?",
+          "ko": "카드로 결제할 수 있나요?",
+          "note": "조동사 Kann(1번) ... 동사원형 bezahlen(맨 끝)"
+        },
+        {
+          "id": "curr:de:u08:02",
+          "target": "Ich möchte nach München fahren.",
+          "ko": "뮌헨으로 가고 싶어요.",
+          "note": "möchte(2번) ... fahren(맨 끝)"
+        },
+        {
+          "id": "curr:de:u08:03",
+          "target": "Wir wollen hier essen.",
+          "ko": "우리는 여기서 먹고 싶어요.",
+          "note": "wollen(2번) ... essen(맨 끝)"
+        }
+      ],
+      "unlocksDrill": "verb-build"
+    },
+    {
+      "id": "de-u09",
+      "unit": 9,
+      "phase": 3,
+      "phaseTitle": "단문·상황 확장",
+      "title": "부정문과 의문사 질문 (nicht / kein / wann)",
+      "maxWords": 8,
+      "allowedGrammar": [
+        "nicht 부정(동사/전체 부정)",
+        "kein 명사 부정",
+        "의문사(Wann/Warum/Wie)"
+      ],
+      "forbiddenGrammar": [
+        "관계대명사",
+        "접속법 II식",
+        "수동태"
+      ],
+      "seedLemmas": [
+        "nicht",
+        "kein",
+        "wann",
+        "verstehen",
+        "bargeld"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:de:u09:01",
+          "target": "Ich verstehe das leider nicht.",
+          "ko": "유감스럽지만 그걸 이해하지 못했어요.",
+          "note": "동사/목적어 전체 부정 시 nicht 문말 배치"
+        },
+        {
+          "id": "curr:de:u09:02",
+          "target": "Ich habe kein Bargeld.",
+          "ko": "저는 현금이 없어요.",
+          "note": "관사 없는 명사 부정은 kein 사용"
+        },
+        {
+          "id": "curr:de:u09:03",
+          "target": "Wann fährt der nächste Zug?",
+          "ko": "다음 기차는 언제 출발하나요?",
+          "note": "의문사 Wann + 동사 fährt(2번 자리)"
+        }
+      ],
+      "unlocksDrill": "7sec-drill"
+    },
+    {
+      "id": "de-u10",
+      "unit": 10,
+      "phase": 3,
+      "phaseTitle": "단문·상황 확장",
+      "title": "실전 통합 주문·역무원 문의 롤플레이 입문",
+      "maxWords": 9,
+      "allowedGrammar": [
+        "Unit 1~9 전체 문법",
+        "전치사 mit/ohne/nach",
+        "조동사 문장 괄호 + 의문사"
+      ],
+      "forbiddenGrammar": [
+        "관계절",
+        "접속법",
+        "과거분사 수동"
+      ],
+      "seedLemmas": [
+        "empfehlen",
+        "ohne",
+        "gleis",
+        "sofort",
+        "danke"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:de:u10:01",
+          "target": "Was können Sie heute empfehlen?",
+          "ko": "오늘 무엇을 추천해 주실 수 있나요?",
+          "note": "의문사 Was + 조동사 können + 원형 empfehlen"
+        },
+        {
+          "id": "curr:de:u10:02",
+          "target": "Ich nehme das Schnitzel ohne Salat.",
+          "ko": "슈니첼을 샐러드 빼고 주문할게요.",
+          "note": "ohne + 4격 명사 조건 추가"
+        },
+        {
+          "id": "curr:de:u10:03",
+          "target": "Auf welchem Gleis fährt der Zug?",
+          "ko": "기차가 몇 번 플랫폼에서 출발하나요?",
+          "note": "역무원 문의 실전 핵심 문장"
+        }
+      ],
+      "unlocksDrill": "roleplay"
+    }
+  ]
+}
