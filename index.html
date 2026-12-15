@@ -2674,6 +2674,123 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
       }
     };
 
+    // ── 🇬🇧 영어 경량 Lemmatizer (축약형 분리 · 불규칙 변화 · 규칙 어미 복원) ─────────
+    // 영어 시드는 활용형(said, saw, running, studied…)이 별도 카드로 들어가 있고 inflectionMap도
+    // it/de의 1/4 수준이라, 문장 속 단어가 엉뚱한 뜻의 카드에 걸리거나 아예 안 걸리는 문제가 있었음.
+    const EN_IRREGULAR = (() => {
+      const m = {};
+      const add = (lemma, forms) => forms.split(' ').forEach(f => { m[f] = lemma; });
+      add('be', 'am is are was were been being');
+      add('have', 'has had having');
+      add('do', 'does did done doing');
+      add('go', 'goes went gone going');
+      add('take', 'took taken'); add('make', 'made'); add('say', 'said says');
+      add('get', 'got gotten'); add('see', 'saw seen'); add('come', 'came');
+      add('know', 'knew known'); add('think', 'thought'); add('give', 'gave given');
+      add('find', 'found'); add('tell', 'told'); add('become', 'became'); add('feel', 'felt');
+      add('bring', 'brought'); add('buy', 'bought'); add('begin', 'began begun'); add('keep', 'kept');
+      add('hold', 'held'); add('write', 'wrote written'); add('stand', 'stood'); add('hear', 'heard');
+      add('mean', 'meant'); add('meet', 'met'); add('run', 'ran'); add('pay', 'paid'); add('sit', 'sat');
+      add('speak', 'spoke spoken'); add('lead', 'led'); add('grow', 'grew grown'); add('fall', 'fell fallen');
+      add('send', 'sent'); add('build', 'built'); add('understand', 'understood'); add('draw', 'drew drawn');
+      add('break', 'broke'); add('spend', 'spent'); add('drive', 'drove driven'); add('wear', 'wore worn');
+      add('choose', 'chose chosen'); add('sleep', 'slept'); add('eat', 'ate eaten'); add('drink', 'drank');
+      add('sing', 'sang sung'); add('swim', 'swam swum'); add('fly', 'flew flown flies');
+      add('forget', 'forgot forgotten'); add('sell', 'sold'); add('catch', 'caught'); add('teach', 'taught');
+      add('fight', 'fought'); add('win', 'won'); add('throw', 'threw thrown'); add('wake', 'woke woken');
+      add('ride', 'rode ridden'); add('hide', 'hid hidden'); add('shake', 'shook shaken'); add('steal', 'stole stolen');
+      add('feed', 'fed'); add('hang', 'hung'); add('lend', 'lent'); add('leave', 'leaving'); add('lie', 'lying');
+      add('die', 'dying'); add('will', 'would'); add('can', 'could'); add('shall', 'should');
+      add('child', 'children'); add('man', 'men'); add('woman', 'women'); add('foot', 'feet');
+      add('tooth', 'teeth'); add('mouse', 'mice'); add('wife', 'wives'); add('knife', 'knives');
+      return m;
+    })();
+    // 비교급·최상급 불규칙형: 독립 카드(better, best…)가 있으면 그대로 쓰고, 없을 때만 원형으로
+    const EN_IRREGULAR_SOFT = { worse: 'bad', worst: 'bad', further: 'far', farther: 'far', elder: 'old', eldest: 'old' };
+    // 활용형처럼 보여도 그 자체로 굳은 단어: 원형 동사로 돌리지 않음
+    const EN_KEEP_DIRECT = new Set(('morning evening nothing something anything everything during building ceiling wedding ' +
+      'interesting interested boring bored exciting excited tired worried surprised married closed lost broken drunk ' +
+      'left used amazing should willing meaning warning meeting setting drawing including provided granted pleased determined advanced blessing ' +
+      'wing king ring thing sing bring spring string swing ' +
+      'red bed need seed speed feed weed bleed breed hundred').split(' '));
+    const EN_BE_HOSTS = new Set('i you we they he she it that what who where how there here this'.split(' '));
+
+    // "don't" → ["do", "not"], "I'm" → ["i", "be"], "let's" → ["let", "us"], "John's" → ["john"]
+    function expandEnContraction(raw) {
+      const w = String(raw || '').toLowerCase().replace(/[’‘`]/g, "'");
+      if (!w.includes("'")) return [w];
+      const special = { "can't": ['can', 'not'], "won't": ['will', 'not'], "shan't": ['shall', 'not'], "ain't": ['be', 'not'], "let's": ['let', 'us'], "y'all": ['you', 'all'] };
+      if (special[w]) return special[w];
+      let m;
+      if ((m = w.match(/^(.+)n't$/))) return [m[1], 'not'];
+      if ((m = w.match(/^(.+)'m$/))) return [m[1], 'be'];
+      if ((m = w.match(/^(.+)'re$/))) return [m[1], 'be'];
+      if ((m = w.match(/^(.+)'ve$/))) return [m[1], 'have'];
+      if ((m = w.match(/^(.+)'ll$/))) return [m[1], 'will'];
+      if ((m = w.match(/^(.+)'d$/))) return [m[1], 'would'];
+      if ((m = w.match(/^(.+)'s$/))) return EN_BE_HOSTS.has(m[1]) ? [m[1], 'be'] : [m[1]];
+      if ((m = w.match(/^(.+)s'$/))) return [m[1] + 's'];
+      return [w.replace(/'/g, '')];
+    }
+
+    // 규칙 어미 복원 후보 (앞쪽이 우선). 시드 사전에 실제로 있는 표제어만 채택됨.
+    function enRuleCandidates(w) {
+      const out = [];
+      const push = (s) => { if (s && s.length >= 2 && s !== w && !out.includes(s)) out.push(s); };
+      const cvc = (s) => /[^aeiou][aeiou][^aeiouwxy]$/.test(s);
+      const stemVariants = (stem) => {
+        // stopp → stop, runn → run / mak → make / visit → visit
+        if (/([bdgklmnprt])\1$/.test(stem)) push(stem.slice(0, -1));
+        if (cvc(stem)) { push(stem + 'e'); push(stem); } else { push(stem); push(stem + 'e'); }
+      };
+      if (/ies$/.test(w) && w.length > 4) push(w.slice(0, -3) + 'y');
+      if (/ied$/.test(w) && w.length > 4) push(w.slice(0, -3) + 'y');
+      if (/ier$/.test(w) && w.length > 4) push(w.slice(0, -3) + 'y');
+      if (/iest$/.test(w) && w.length > 5) push(w.slice(0, -4) + 'y');
+      if (/ing$/.test(w) && w.length > 4) stemVariants(w.slice(0, -3));
+      if (/ed$/.test(w) && w.length > 3) { stemVariants(w.slice(0, -2)); push(w.slice(0, -1)); }
+      if (/est$/.test(w) && w.length > 4) { stemVariants(w.slice(0, -3)); push(w.slice(0, -2)); }
+      if (/er$/.test(w) && w.length > 3) { stemVariants(w.slice(0, -2)); push(w.slice(0, -1)); }
+      if (/(s|x|z|ch|sh|o)es$/.test(w)) push(w.slice(0, -2));
+      if (/s$/.test(w) && !/ss$/.test(w) && w.length > 3) push(w.slice(0, -1));
+      if (/ves$/.test(w) && w.length > 4) { push(w.slice(0, -3) + 'f'); push(w.slice(0, -3) + 'fe'); }
+      return out;
+    }
+
+    // 영어 단어 하나(축약형은 미리 분리된 상태)를 시드 카드로 찾기
+    function lookupEnglishWord(lemmaMap, inflMap, w) {
+      if (!w || w.length < 2) return null;
+      const get = (k) => lemmaMap.get(k) || null;
+      const direct = get(w);
+      if (direct && EN_KEEP_DIRECT.has(w)) return direct;
+      const irr = EN_IRREGULAR[w];
+      if (irr && get(irr)) return get(irr);
+      if (direct && ( (direct.pos === 'verb' && !/(er|est)$/.test(w)))) return direct;
+      const mapped = inflMap?.[w];
+      if (!direct && mapped && get(String(mapped).toLowerCase())) return get(String(mapped).toLowerCase());
+      const soft = EN_IRREGULAR_SOFT[w];
+      if (!direct && soft && get(soft)) return get(soft);
+      const looksInflected = /(ing|ed)$/.test(w);
+      for (const cand of enRuleCandidates(w)) {
+        const c = get(cand);
+        if (!c) continue;
+        if (!direct) return c;
+        // 활용형이 별도 카드(running=형용사, said=형용사 등)로 들어간 경우 원형 동사를 우선
+        if (looksInflected && c.pos === 'verb' && cand.length >= 3) return c;
+        // bigger(동사 카드) 같은 오염 카드 → 원형 형용사
+        if (/(er|est)$/.test(w) && direct.pos === 'verb' && c.pos === 'adj') return c;
+      }
+      return direct;
+    }
+
+    // 문법 기능어는 RAG 6칸·단어 해금에서 내용어보다 뒤로 미룸
+    const EN_FUNCTION_WORDS = new Set('the a an to of and or but that this these those for my your his her its our their on in at by with from so not no as if than then there here be do have will would can could shall should'.split(' '));
+    function isFunctionCard(lang, card) {
+      if (!card) return true;
+      if (['pron', 'prep', 'conj', 'det', 'art', 'num', 'intj'].includes(card.pos)) return true;
+      return lang === 'en' && EN_FUNCTION_WORDS.has(String(card.lemma).toLowerCase());
+    }
+
     class SeedDBManager {
       constructor() {
         this.dbName = 'lingopocket_seed_db_v1';
@@ -2928,6 +3045,15 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
           .toLowerCase()
           .replace(/^[.,!?¿¡;:"“”„«»()\[\]…'’]+|[.,!?¿¡;:"“”„«»()\[\]…'’]+$/g, '');
         if (!low || low.length < 2 || !this.seeds[lang]) return null;
+        if (lang === 'en') {
+          // 축약형은 내용어 쪽(don't → do, I'm → be)을 대표로 돌려줌
+          const parts = expandEnContraction(low);
+          for (const w of parts) {
+            const hit = lookupEnglishWord(this.byLemma.en, this.seeds.en.inflectionMap, w);
+            if (hit) return hit;
+          }
+          return null;
+        }
         const direct = this.byLemma[lang].get(low);
         if (direct) return direct;
         const mapped = this.seeds[lang].inflectionMap?.[low];
@@ -2937,9 +3063,11 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
       // 독일어 분리동사 문장("fährt ... ab")까지 인식하는 로컬 RAG-Lite 컨텍스트 빌더
       buildRagContext(lang, text, maxFacts = 6) {
         if (!this.seeds[lang] || !text) return { promptBlock: '', matchedCards: [], pronWatchList: [] };
-        const rawTokens = String(text).split(/\s+/).filter(Boolean);
+        let rawTokens = String(text).split(/\s+/).filter(Boolean).slice(0, 400);
+        // 영어: I'm, don't, it's 같은 축약형을 단어 단위로 분리 (I'm → i + be)
+        if (lang === 'en') rawTokens = rawTokens.flatMap(t => expandEnContraction(t.replace(/^[.,!?¿¡;:"“”„«»()\[\]…'’]+|[.,!?¿¡;:"“”„«»()\[\]…'’]+$/g, '')));
         const lowSet = new Set(rawTokens.map(t => t.toLowerCase().replace(/[^a-zà-öø-ÿäöüß]/gi, '')));
-        const matched = [];
+        const all = [];
         const seen = new Set();
 
         for (const tok of rawTokens) {
@@ -2956,9 +3084,10 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
           }
           if (!card || seen.has(card.id)) continue;
           seen.add(card.id);
-          matched.push(card);
-          if (matched.length >= maxFacts) break;
+          all.push(card);
         }
+        // the·to·my 같은 기능어가 6칸을 먼저 차지하지 않도록 내용어를 앞으로 (순서는 유지)
+        const matched = [...all.filter(c => !isFunctionCard(lang, c)), ...all.filter(c => isFunctionCard(lang, c))].slice(0, maxFacts);
 
         if (!matched.length) return { promptBlock: '', matchedCards: [], pronWatchList: [] };
 
