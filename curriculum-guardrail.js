@@ -191,11 +191,11 @@
     const unitButtons = list.map(u => {
       const isCur = u.id === unit.id;
       const isDone = done.has(u.id);
-      return `<button onclick="${on(() => { ensureCurriculumState()[lang].currentUnit = u.unit; saveState(); render(); })}" class="w-7 h-7 rounded-lg text-[11px] font-black ${isCur ? 'bg-[#0284C7] text-white' : isDone ? 'bg-[#DCFCE7] text-[#16A34A]' : 'bg-white text-[#64748B] border border-[#E2E8F0]'}">${u.unit}</button>`;
+      return `<button onclick="${on(() => { ensureCurriculumState()[lang].currentUnit = u.unit; quiz = null; saveState(); render(); })}" class="w-7 h-7 rounded-lg text-[11px] font-black ${isCur ? 'bg-[#0284C7] text-white' : isDone ? 'bg-[#DCFCE7] text-[#16A34A]' : 'bg-white text-[#64748B] border border-[#E2E8F0]'}">${u.unit}</button>`;
     }).join('');
 
     return `
-      <div class="bg-[#F0F9FF] border-2 border-[#BAE6FD] rounded-2xl p-3.5 space-y-2.5">
+      <div id="lp-course-card" class="bg-[#F0F9FF] border-2 border-[#BAE6FD] rounded-2xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
             <div class="text-[11px] font-black text-[#0284C7]">📘 입문 코스 · ${esc(unit.phaseTitle || '')} ${allDone ? '· 🎉 전체 완료' : ''}</div>
@@ -208,13 +208,147 @@
         <div class="text-[11px] text-[#475569]"><b>배울 문법</b>: ${esc((unit.allowedGrammar || []).join(' · '))}</div>
         <div class="flex flex-wrap gap-1">${lemmaChips}</div>
         <div class="space-y-1.5">${phrases}</div>
-        <button onclick="${on(() => {
-          const added = completeUnitAndEnrollFSRS(lang, unit.id);
-          if (typeof sound !== 'undefined') sound.playCorrect();
-          showToast(added ? `Unit ${unit.unit} 완료! 핵심 문장 ${added}개가 복습 퀴즈에 들어갔어요.` : `Unit ${unit.unit} 완료!`);
-          render();
-        })}" class="btn-3d ${unitDone ? 'btn-white' : 'btn-blue'} w-full py-2.5 rounded-xl text-sm font-black">${unitDone ? '✅ 완료한 유닛 · 다시 완료 처리' : '✅ 이 유닛 완료 → 복습에 넣기'}</button>
+        ${quizActiveFor(lang, unit.id) ? renderQuizPanel(lang, unit) : `<button onclick="${on(() => {
+          if (unitDone) { finishUnit(lang, unit); return; }
+          startQuiz(lang, unit);
+        })}" class="btn-3d ${unitDone ? 'btn-white' : 'btn-blue'} w-full py-2.5 rounded-xl text-sm font-black">${unitDone ? '✅ 완료한 유닛 · 다시 완료 처리' : '📝 확인 퀴즈 3문제 풀고 완료하기'}</button>`}
       </div>`;
+  }
+
+  // ── 📝 유닛 완료 전 3문항 미니 확인 퀴즈 (AI 호출 없이 로컬 채점) ─────────
+  let quiz = null; // { lang, unitId, idx, tokens:[{w,k}], picked:[k], wrong:false }
+
+  function stripPunct(w) {
+    return String(w || '').replace(/^[.,!?¿¡;:"“”„«»()…]+|[.,!?¿¡;:"“”„«»()…]+$/g, '');
+  }
+  function norm(str) {
+    if (typeof normalizeAnswer === 'function') return normalizeAnswer(str);
+    return String(str || '').toLowerCase().replace(/[.,!?¿¡;:'"’‘“”„«»()…]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function shuffleArr(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  function quizActiveFor(lang, unitId) {
+    return !!quiz && quiz.lang === lang && quiz.unitId === unitId;
+  }
+  function buildQuestionTokens(lang, unit, phrase) {
+    const words = String(phrase.target || '').split(/\s+/).map(stripPunct).filter(Boolean);
+    const lower = new Set(words.map(w => w.toLowerCase()));
+    // 오답 함정 단어 2개: 같은 언어의 다른 유닛 문장에서 (정답에 없는 단어만)
+    const pool = [];
+    getUnits(lang).forEach(u => (u.corePhrases || []).forEach(p => {
+      if (p.id === phrase.id) return;
+      String(p.target || '').split(/\s+/).map(stripPunct).filter(Boolean).forEach(w => {
+        if (!lower.has(w.toLowerCase()) && !pool.some(x => x.toLowerCase() === w.toLowerCase())) pool.push(w);
+      });
+    }));
+    const distractors = shuffleArr(pool).slice(0, 2);
+    return shuffleArr([...words, ...distractors]).map((w, k) => ({ w, k }));
+  }
+  function startQuiz(lang, unit) {
+    const phrases = (unit.corePhrases || []).slice(0, 3);
+    if (!phrases.length) { finishUnit(lang, unit); return; }
+    quiz = { lang, unitId: unit.id, idx: 0, tokens: buildQuestionTokens(lang, unit, phrases[0]), picked: [], wrong: false };
+    if (typeof sound !== 'undefined') sound.playTap?.();
+    render();
+  }
+  function nextQuestion(lang, unit) {
+    const phrases = (unit.corePhrases || []).slice(0, 3);
+    quiz.idx += 1;
+    if (quiz.idx >= phrases.length) { quiz = null; finishUnit(lang, unit, true); return; }
+    quiz.tokens = buildQuestionTokens(lang, unit, phrases[quiz.idx]);
+    quiz.picked = [];
+    quiz.wrong = false;
+    render();
+  }
+  function checkAnswer(lang, unit) {
+    const phrase = (unit.corePhrases || [])[quiz.idx];
+    const answer = quiz.picked.map(k => quiz.tokens.find(t => t.k === k)?.w || '').join(' ');
+    if (norm(answer) === norm(phrase.target)) {
+      if (typeof sound !== 'undefined') sound.playCorrect?.();
+      nextQuestion(lang, unit);
+    } else {
+      if (typeof sound !== 'undefined') sound.playWrong?.();
+      quiz.wrong = true;
+      quiz.picked = [];
+      render();
+    }
+  }
+  function finishUnit(lang, unit, viaQuiz = false) {
+    const added = completeUnitAndEnrollFSRS(lang, unit.id);
+    if (typeof sound !== 'undefined') sound.playCorrect?.();
+    const head = viaQuiz ? `🎉 확인 퀴즈 통과! Unit ${unit.unit} 완료` : `Unit ${unit.unit} 완료`;
+    showToast(added ? `${head}. 핵심 문장 ${added}개가 복습 퀴즈에 들어갔어요.` : `${head}!`);
+    render();
+  }
+  function renderQuizPanel(lang, unit) {
+    const esc = typeof escapeHtml === 'function' ? escapeHtml : (v => String(v));
+    const phrases = (unit.corePhrases || []).slice(0, 3);
+    const phrase = phrases[quiz.idx];
+    const pickedSet = new Set(quiz.picked);
+    const chip = (t, picked) => `<button data-qtok="${t.k}" onclick="${on(() => {
+        if (picked) quiz.picked = quiz.picked.filter(k => k !== t.k); else quiz.picked.push(t.k);
+        render();
+      })}" class="px-2.5 py-1.5 rounded-xl text-sm font-black border-2 ${picked ? 'bg-[#0284C7] text-white border-[#0284C7]' : 'bg-white text-[#0C4A6E] border-[#BAE6FD]'}">${esc(t.w)}</button>`;
+    const answerChips = quiz.picked.map(k => quiz.tokens.find(t => t.k === k)).filter(Boolean).map(t => chip(t, true)).join('');
+    const poolChips = quiz.tokens.filter(t => !pickedSet.has(t.k)).map(t => chip(t, false)).join('');
+    return `
+      <div class="lp-curr-quiz bg-white border-2 border-[#0284C7] rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <div class="text-[11px] font-black text-[#0284C7]">📝 확인 퀴즈 ${quiz.idx + 1} / ${phrases.length}</div>
+          <button onclick="${on(() => { quiz = null; render(); })}" class="text-[11px] font-bold text-[#64748B]">그만두기</button>
+        </div>
+        <div class="text-sm font-black text-[#0C4A6E]">"${esc(phrase.ko)}"</div>
+        ${phrase.note ? `<div class="text-[11px] text-[#64748B]">💡 ${esc(phrase.note)}</div>` : ''}
+        <div class="text-[11px] text-[#475569]">단어를 순서대로 눌러 문장을 만드세요.</div>
+        <div class="lp-curr-quiz-answer min-h-[44px] flex flex-wrap gap-1.5 p-2 rounded-xl bg-[#F0F9FF] border border-dashed border-[#7DD3FC]">${answerChips}</div>
+        <div class="flex flex-wrap gap-1.5">${poolChips}</div>
+        ${quiz.wrong ? `<div class="lp-curr-quiz-wrong text-xs font-bold text-[#DC2626] bg-[#FEF2F2] rounded-xl p-2">아쉬워요! 정답: <b>${esc(phrase.target)}</b> · 다시 맞혀 보세요.</div>` : ''}
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="${on(() => { quiz.picked = []; render(); })}" class="btn-3d btn-white py-2 rounded-xl text-xs font-black">↺ 초기화</button>
+          <button onclick="${on(() => checkAnswer(lang, unit))}" class="lp-curr-quiz-check btn-3d btn-blue py-2 rounded-xl text-xs font-black" ${quiz.picked.length ? '' : 'disabled'}>확인</button>
+        </div>
+      </div>`;
+  }
+
+  // ── 🏠 홈 화면 '오늘의 정규 레슨' 배너 ─────────────────────────────────
+  function renderHomeBanner() {
+    const lang = typeof state !== 'undefined' ? state.activeLang : null;
+    if (!SUPPORTED.includes(lang)) return '';
+    if (!cache) { loadCurriculum(); return ''; }
+    const list = getUnits(lang);
+    if (!list.length) return '';
+    const c = ensureCurriculumState();
+    const unit = getActiveUnitSync(lang);
+    const doneCount = list.filter(u => c[lang].completedIds.includes(u.id)).length;
+    const pct = Math.round((doneCount / list.length) * 100);
+    const esc = typeof escapeHtml === 'function' ? escapeHtml : (v => String(v));
+    return `
+      <button id="lp-home-lesson-banner" onclick="${on(openCourseFromHome)}" class="btn-3d w-full text-left bg-[#F0F9FF] border-2 border-[#BAE6FD] rounded-2xl p-3.5 shadow-[0_3px_0_#BAE6FD]">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-[11px] font-black text-[#0284C7]">📘 오늘의 정규 레슨 · Unit ${unit.unit}/${list.length}</div>
+          <span class="text-[10px] font-black px-2 py-0.5 rounded-lg ${c.enabled ? 'bg-[#0284C7] text-white' : 'bg-white text-[#0284C7] border border-[#BAE6FD]'}">🛡️ 보호 모드 ${c.enabled ? 'ON' : 'OFF'}</span>
+        </div>
+        <div class="text-sm font-black text-[#0C4A6E] mt-1">${esc(unit.title)}</div>
+        <div class="text-[11px] text-[#64748B]">${esc(unit.phaseTitle || '')}</div>
+        <div class="mt-2 flex items-center gap-2">
+          <div class="flex-1 h-2 rounded-full bg-white overflow-hidden border border-[#E0F2FE]"><div class="h-full bg-[#0284C7]" style="width:${pct}%"></div></div>
+          <div class="text-[10px] font-black text-[#0369A1] shrink-0">${doneCount}/${list.length} 완료</div>
+        </div>
+      </button>`;
+  }
+  function openCourseFromHome() {
+    if (typeof sound !== 'undefined') sound.playTap?.();
+    state.activeTab = 'ai';
+    ui.aiSubMode = 'academy';
+    if (typeof saveState === 'function') saveState();
+    render();
+    setTimeout(() => {
+      const el = document.getElementById('lp-course-card');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo(0, 0);
+    }, 30);
   }
 
   // 백업 파일에 코스 진도도 함께 저장
@@ -237,6 +371,7 @@
     buildGuardrailPromptSync,
     completeUnitAndEnrollFSRS,
     renderCourseCard,
+    renderHomeBanner,
     findSeedCard
   };
 

@@ -3529,6 +3529,11 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
     }
     window.setDraft = setDraft;
 
+    // 📘 입문 코스 초급자 보호 모드 지시문 (curriculum-guardrail.js가 없거나 모드가 꺼져 있으면 빈 문자열)
+    function lpGuardrail(langId = state.activeLang) {
+      try { return window.LP_Curriculum?.buildGuardrailPromptSync?.(langId) || ''; } catch (e) { return ''; }
+    }
+
     function getLangData(langId = state.activeLang) {
       return BUILTIN_CURRICULUM[langId] || BUILTIN_CURRICULUM.en;
     }
@@ -5327,7 +5332,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
 1. betterExpression: ${lang.nativeName} 문장 1개만. 한국어, 괄호, 부연 설명, 여러 대안 나열 금지.
 2. 추천 표현의 뜻은 betterExpressionKo에, 이유는 betterReason에만 쓰세요.
 3. 학습자 문장이 이미 자연스러우면 betterExpression은 같은 상황에서 현지인이 자주 쓰는 다른 표현 1개로 주세요.
-4. 모든 한국어 항목은 짧고 간결하게. 같은 말이나 칭찬을 반복하지 마세요.${ctxRag.promptBlock}${profBlock}`,
+4. 모든 한국어 항목은 짧고 간결하게. 같은 말이나 칭찬을 반복하지 마세요.${ctxRag.promptBlock}${profBlock}${lpGuardrail(lang.id)}`,
           responseSchema: schema,
           inlineData: { mimeType: audio.mimeType, data: audio.base64 },
           taskType: 'voice_roleplay',
@@ -5455,7 +5460,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
       try {
         const res = await callAI({
           prompt: `상황: ${sc.title}\n미션 체크리스트:\n${missionLines}\n대화:\n${dialogue}`,
-          systemInstruction: `당신은 '${sc.role}' 역할을 맡아 한국인 학습자와 ${lang.name}(${lang.nativeName}) 롤플레잉을 진행합니다. 학습자가 한국어로 말하면 그 뜻을 ${lang.nativeName}로 어떻게 말하는지 correction에서 알려주세요. 학습자의 표현을 부드럽게 교정(correction)하고 달성된 미션 번호(completedMissionIndices)와 자연스러운 다음 대사(replyTarget, replyKo)를 JSON으로 답하세요.${rag.promptBlock}${profBlock}`,
+          systemInstruction: `당신은 '${sc.role}' 역할을 맡아 한국인 학습자와 ${lang.name}(${lang.nativeName}) 롤플레잉을 진행합니다. 학습자가 한국어로 말하면 그 뜻을 ${lang.nativeName}로 어떻게 말하는지 correction에서 알려주세요. 학습자의 표현을 부드럽게 교정(correction)하고 달성된 미션 번호(completedMissionIndices)와 자연스러운 다음 대사(replyTarget, replyKo)를 JSON으로 답하세요.${rag.promptBlock}${profBlock}${lpGuardrail(lang.id)}`,
           responseSchema: schema,
           taskType: 'roleplay',
           textForRouting: userMsg,
@@ -5690,7 +5695,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
       try {
         const res = await callAI({
           prompt: `상황: ${sc.title}\n대화:\n${dialogue}\n\n위 마지막 학습자 발화에 대해 더 정교한 표현 교정과 자연스러운 현지인 대사를 작성해 주세요.`,
-          systemInstruction: `당신은 '${sc.role}' 역할을 맡아 한국인 학습자와 ${lang.name}(${lang.nativeName}) 롤플레잉을 진행하는 최상위 코치입니다. 학습자의 문장을 세밀하게 교정하고 현지인처럼 자연스러운 다음 대사를 JSON으로 답하세요.`,
+          systemInstruction: `당신은 '${sc.role}' 역할을 맡아 한국인 학습자와 ${lang.name}(${lang.nativeName}) 롤플레잉을 진행하는 최상위 코치입니다. 학습자의 문장을 세밀하게 교정하고 현지인처럼 자연스러운 다음 대사를 JSON으로 답하세요.${lpGuardrail(lang.id)}`,
           responseSchema: schema,
           modelChain: chain,
           withMeta: true
@@ -6275,6 +6280,8 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
               </button>
             </div>
           </div>
+
+          ${window.LP_Curriculum?.renderHomeBanner?.() || ''}
 
           <!-- v3: 스마트 FSRS & 시드 DB 학습 허브 -->
           ${(() => {

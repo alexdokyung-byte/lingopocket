@@ -1794,7 +1794,7 @@ ${seedHints.length ? `시드 DB 추천 어휘(이 중 1~2개를 자연스럽게 
 7초 안에 입으로 즉시 변형 연습할 수 있는 실전 3단계 패턴 변형 드릴 세트 1개를 JSON으로 생성해 주세요.
 - 기준 문장(base)은 짧고 명확하게 시작해 1→2→3단계로 갈수록 난이도가 자연스럽게 올라가야 합니다.
 - 기존 드릴과 겹치지 않는 새로운 상황으로 만드세요.`,
-        systemInstruction: `당신은 ${lang.name} 고속 발화 자동화(7초 패턴 변형 드릴) 전문 코치입니다. 문법이 100% 정확한 원어민 문장만 생성하세요.${profBlock}`,
+        systemInstruction: `당신은 ${lang.name} 고속 발화 자동화(7초 패턴 변형 드릴) 전문 코치입니다. 문법이 100% 정확한 원어민 문장만 생성하세요.${profBlock}${typeof lpGuardrail === 'function' ? lpGuardrail(lang.id) : ''}`,
         responseSchema: schema,
         taskType: 'lesson_gen',
         textForRouting: `${lang.name} ${nodeCfg.label} ${customTopic}`
