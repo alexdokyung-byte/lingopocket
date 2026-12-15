@@ -3639,8 +3639,9 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
         showToast('이미 단어장에 저장된 표현입니다.');
         return false;
       }
+      const phraseId = makeId(`custom-${cleanLang}`);
       state.customPhrases.unshift({
-        id: makeId(`custom-${cleanLang}`),
+        id: phraseId,
         lang: cleanLang,
         target: cleanTarget,
         ko: cleanKo,
@@ -3648,6 +3649,11 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
         tip: cleanStr(tip, 400) || (tag === 'travel' ? '여행 일정에서 추출한 필수 표현입니다.' : 'AI 튜터/단어장에서 저장한 표현입니다.'),
         tag
       });
+      // 저장한 표현을 FSRS 복습 큐에 바로 편입 (다음 스마트 세션에서 '복습 시급 카드'로 출제)
+      if (!state.srs[phraseId]) {
+        const now = Date.now();
+        state.srs[phraseId] = { s: 0.4, d: 5.0, reps: 0, lapses: 0, last: now, due: now, stage: 1, encountered: true };
+      }
       saveState();
       sound.playCorrect();
       showToast('단어장에 저장되었습니다! ⭐');
@@ -5964,6 +5970,8 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
       state.customPhrases = state.customPhrases.filter(p => p.id !== phraseId);
       // 삭제한 문장이 오답 노트에 남아 숫자만 보이고 복습이 안 되는 문제 방지
       if (phrase) clearMistake(phraseId, phrase.lang);
+      // 저장 때 만든 FSRS 복습 카드도 함께 정리
+      if (state.srs && state.srs[phraseId]) delete state.srs[phraseId];
       saveState();
       sound.playTap();
       showToast('단어를 삭제했습니다.');
