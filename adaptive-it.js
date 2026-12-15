@@ -1048,6 +1048,17 @@
         }
       }
 
+      // 🕸️ 연결 단어 1개 (graph-linker.js): 복습 중인 단어의 어족·연어 중 아직 안 배운 카드
+      //    초급자 보호 모드가 켜져 있으면 pickBridgeCards가 빈 목록을 돌려줌
+      if (picked.length < 6 && window.LP_GraphLinker) {
+        try {
+          for (const b of window.LP_GraphLinker.pickBridgeCards(langId, { count: 3, excludeIds: [...usedIds] })) {
+            const p = seedCardToPhrase(b.card, langId, false);
+            if (p && !p.isWordCard && pushUnique({ ...p, bridgeReason: b.reason }, 1)) break;
+          }
+        } catch (e) {}
+      }
+
       const unlocked = getUnlockedNodes(langId);
       const allKeys = Object.keys(graph);
       const targetNodes = unlocked.length ? unlocked : [allKeys[allKeys.length - 1]];
@@ -1397,7 +1408,7 @@
           </div>
           <div class="text-[#FF4B4B] font-black text-sm">❤️ ∞</div>
         </div>
-        <div class="flex-1 px-4 pt-4 pb-48 overflow-y-auto">${bodyHtml}</div>
+        <div class="flex-1 px-4 pt-4 pb-48 overflow-y-auto">${q?.phrase?.bridgeReason ? `<div class="mb-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#EEF2FF] border border-[#C7D2FE] text-[11px] font-black text-[#4338CA]" data-bridge-badge>${escapeHtml(q.phrase.bridgeReason)} · 새 연결 단어</div>` : ''}${bodyHtml}</div>
         ${fb ? `
           <div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[520px] p-4 safe-bottom z-40 border-t-2 animate-pop ${fb.isCorrect ? 'bg-[#D7FFB8] border-[#58CC02]' : 'bg-[#FFDFE0] border-[#FF4B4B]'}">
             <div class="flex items-start gap-3 mb-3">
