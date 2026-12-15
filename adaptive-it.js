@@ -20,7 +20,25 @@
     'gemini-2.5-pro-preview-tts'
   ];
   const ttsBlobCache = new Map(); // "locale|text" -> { url, bytes, mimeType, model }
-  const ttsBlockedModels = {};
+  // 한도 초과(429)·없는 모델(404)은 정해진 시간까지 다시 부르지 않음 (새로고침해도 유지)
+  const TTS_BLOCK_KEY = 'lingopocket_tts_blocked_v1';
+  const ttsBlockedModels = (() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(TTS_BLOCK_KEY) || '{}');
+      const now = Date.now();
+      const out = {};
+      Object.entries(raw).forEach(([m, until]) => { if (Number(until) > now) out[m] = Number(until); });
+      return out;
+    } catch (e) { return {}; }
+  })();
+  function blockTtsModel(model, ms) {
+    ttsBlockedModels[model] = Date.now() + ms;
+    try { localStorage.setItem(TTS_BLOCK_KEY, JSON.stringify(ttsBlockedModels)); } catch (e) {}
+  }
+  function msUntilQuotaReset() {
+    try { if (typeof msUntilPacificMidnight === 'function') return Math.max(60000, msUntilPacificMidnight()); } catch (e) {}
+    return 6 * 3600000;
+  }
   let discoveredTtsModels = null;
   let activeAiBufSource = null;
 
@@ -157,8 +175,12 @@
           const body = await res.text().catch(() => '');
           let msg = `HTTP ${res.status}`;
           try { msg = `HTTP ${res.status}: ${JSON.parse(body)?.error?.message || ''}`.slice(0, 140); } catch (e) {}
-          if (res.status === 404) ttsBlockedModels[model] = Date.now() + 3600000;
-          if (res.status === 429) ttsBlockedModels[model] = Date.now() + 120000;
+          if (res.status === 404 || res.status === 403) blockTtsModel(model, 24 * 3600000);
+          if (res.status === 429) {
+            // 하루 한도(PerDay) 초과면 다음 날 초기화까지, 분당 한도면 1분만 쉼
+            const perDay = /per ?day|perday|daily|RequestsPerDay/i.test(body) || !/per ?minute|perminute/i.test(body);
+            blockTtsModel(model, perDay ? msUntilQuotaReset() : 60000);
+          }
           lastErr = new Error(`${model} 실패 (${msg})`);
           continue;
         }
@@ -208,6 +230,28 @@
     src.start(0);
   }
 
+  const TTS_CACHE_NAME = 'lingopocket-ai-tts-v1';
+  function ttsCacheUrl(key) { return `${location.origin}/__lp_ai_tts__/${encodeURIComponent(key)}`; }
+  async function loadPersistedTts(key) {
+    try {
+      if (!('caches' in window)) return null;
+      const cache = await caches.open(TTS_CACHE_NAME);
+      const res = await cache.match(ttsCacheUrl(key));
+      if (!res) return null;
+      const blob = await res.blob();
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      return { url: URL.createObjectURL(blob), bytes, mimeType: res.headers.get('x-lp-mime') || 'audio/wav', model: res.headers.get('x-lp-model') || '저장본' };
+    } catch (e) { return null; }
+  }
+  async function persistTts(key, entry) {
+    try {
+      if (!('caches' in window)) return;
+      const blob = await (await fetch(entry.url)).blob();
+      const cache = await caches.open(TTS_CACHE_NAME);
+      await cache.put(ttsCacheUrl(key), new Response(blob, { headers: { 'content-type': 'audio/wav', 'x-lp-mime': entry.mimeType || 'audio/wav', 'x-lp-model': entry.model || '' } }));
+    } catch (e) {}
+  }
+
   async function playViaAiAudio(text, locale, rate, token) {
     primeAudioSync();
     const key = `${locale}|${String(text).trim()}`;
@@ -215,8 +259,13 @@
     let labelModel = '캐시';
 
     if (!entry) {
+      entry = await loadPersistedTts(key);
+      if (entry) labelModel = '저장본';
+    }
+    if (!entry) {
       entry = await requestGeminiTtsEntry(text, locale);
       labelModel = entry.model;
+      persistTts(key, entry);
       if (ttsBlobCache.size >= 50) {
         const firstKey = ttsBlobCache.keys().next().value;
         const old = ttsBlobCache.get(firstKey);
@@ -394,7 +443,8 @@
         return;
       }
 
-      playViaDeviceTts(text, locale, rate, token, mode === 'auto' && hasGemini && !isSingleWordTap);
+      const noDeviceVoice = !(sound.voicesFor(locale) || []).length;
+      playViaDeviceTts(text, locale, rate, token, mode === 'auto' && hasGemini && !isSingleWordTap && noDeviceVoice);
     };
 
     if (typeof voiceRec !== 'undefined' && voiceRec && typeof voiceRec.cleanupHardware === 'function') {
@@ -429,7 +479,7 @@
         sound.stop();
         sound.failedVoices.clear();
         sound.warnedLocales.clear();
-        Object.keys(ttsBlockedModels).forEach(k => delete ttsBlockedModels[k]);
+        Object.keys(ttsBlockedModels).forEach(k => { if (ttsBlockedModels[k] - Date.now() < 600000) delete ttsBlockedModels[k]; }); // 하루 한도 초과 기록은 초기화해도 유지 (버튼으로 한도가 다시 생기지 않음)
         discoveredTtsModels = null;
         if (sound.ctx) {
           try { sound.ctx.close(); } catch (e) {}
@@ -472,7 +522,7 @@
 
     window.testAiTtsDirect = () => {
       primeAudioSync();
-      Object.keys(ttsBlockedModels).forEach(k => delete ttsBlockedModels[k]);
+      Object.keys(ttsBlockedModels).forEach(k => { if (ttsBlockedModels[k] - Date.now() < 600000) delete ttsBlockedModels[k]; }); // 하루 한도 초과 기록은 초기화해도 유지 (버튼으로 한도가 다시 생기지 않음)
       discoveredTtsModels = null;
       const ld = getLangData(state.activeLang);
       const token = ++sound.speakToken;
@@ -567,7 +617,7 @@
   }
 
   function ensureAdaptiveState() {
-    if (!['auto', 'ai', 'device'].includes(state.ttsMode)) state.ttsMode = 'auto';
+    if (!['auto', 'ai', 'device', 'web'].includes(state.ttsMode)) state.ttsMode = 'auto';
     if (!state.grammarMastery || typeof state.grammarMastery !== 'object') state.grammarMastery = {};
     if (!state.remediationQueue || typeof state.remediationQueue !== 'object') state.remediationQueue = {};
     if (!state.customDrills || typeof state.customDrills !== 'object') state.customDrills = {};
