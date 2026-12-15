@@ -2759,7 +2759,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
 
     // 영어 단어 하나(축약형은 미리 분리된 상태)를 시드 카드로 찾기
     function lookupEnglishWord(lemmaMap, inflMap, w) {
-      if (!w || w.length < 2) return null;
+      if (!w || (w.length < 2 && w !== 'a' && w !== 'i')) return null;
       const get = (k) => lemmaMap.get(k) || null;
       const direct = get(w);
       if (direct && EN_KEEP_DIRECT.has(w)) return direct;
@@ -2908,19 +2908,47 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
         (payload.cards || []).forEach(c => {
           if (!c || !c.id || !c.lemma) return;
           idMap.set(c.id, c);
-          lemmaMap.set(String(c.lemma).toLowerCase(), c);
+          const key = String(c.lemma).toLowerCase();
+          // 같은 소문자 키가 겹치면 표기 그대로 소문자인 카드 우선 (may 동사 > May 5월)
+          const prev = lemmaMap.get(key);
+          if (!prev || (String(c.lemma) === key && String(prev.lemma) !== key)) lemmaMap.set(key, c);
         });
         this.byId[lang] = idMap;
         this.byLemma[lang] = lemmaMap;
+        this.migrateIdAliases(lang, payload.meta?.idAliases, idMap);
         // 예전 시드 파일 보호: 다른 표제어와 겹치거나 2글자 이하인 활용형 항목은 무시
         // (예: haben→bezahlen, lo→la 같은 오염 항목이 AI 프롬프트의 '검증된 팩트'로 들어가지 않게)
         const infl = payload.inflectionMap || {};
         const cleanInfl = {};
         Object.entries(infl).forEach(([k, v]) => {
-          if (!k || k.length < 3 || lemmaMap.has(k) || !lemmaMap.has(String(v).toLowerCase())) return;
+          // 영어는 정제된 시드에 is·am 같은 2글자 활용형이 있어 2글자까지 허용
+          if (!k || k.length < (lang === 'en' ? 2 : 3) || lemmaMap.has(k) || !lemmaMap.has(String(v).toLowerCase())) return;
           cleanInfl[k] = v;
         });
         payload.inflectionMap = cleanInfl;
+      }
+
+      // 시드 정제로 합쳐진 카드(예: en said → say)의 학습 기록을 새 ID로 옮김
+      migrateIdAliases(lang, aliases, idMap) {
+        if (!aliases || typeof aliases !== 'object' || typeof state === 'undefined') return;
+        let moved = 0;
+        Object.entries(aliases).forEach(([oldId, newId]) => {
+          if (!idMap.has(newId) || idMap.has(oldId)) return;
+          const rec = state.srs?.[oldId];
+          if (rec) {
+            const cur = state.srs[newId];
+            // 둘 다 있으면 더 많이 복습한 기록을 남김
+            if (!cur || (rec.reps || 0) > (cur.reps || 0)) state.srs[newId] = rec;
+            delete state.srs[oldId];
+            moved++;
+          }
+          const list = state.mistakes?.[lang];
+          if (Array.isArray(list) && list.includes(oldId)) {
+            state.mistakes[lang] = [...new Set(list.map(id => (id === oldId ? newId : id)))];
+            moved++;
+          }
+        });
+        if (moved && typeof saveState === 'function') saveState();
       }
 
       async saveSeedPayload(payload, source = 'upload', serverBuildId = '') {
@@ -3044,7 +3072,8 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
         const low = String(rawToken || '')
           .toLowerCase()
           .replace(/^[.,!?¿¡;:"“”„«»()\[\]…'’]+|[.,!?¿¡;:"“”„«»()\[\]…'’]+$/g, '');
-        if (!low || low.length < 2 || !this.seeds[lang]) return null;
+        if (!low || !this.seeds[lang]) return null;
+        if (low.length < 2 && !(lang === 'en' && (low === 'a' || low === 'i'))) return null;
         if (lang === 'en') {
           // 축약형은 내용어 쪽(don't → do, I'm → be)을 대표로 돌려줌
           const parts = expandEnContraction(low);
