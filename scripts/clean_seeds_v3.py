@@ -6,7 +6,7 @@
 이미 1·2차 정제를 거친 현재 seed-*.json 위에 덧붙여 실행하는 스크립트입니다. (clean_seeds.py는 다시 돌리지 않음)
 
 - de: 활용형이 엉뚱한 희귀 뜻 카드로 들어간 것(schönen='마사지하다', Tage='생리', Hasse='소시지' …)을 원형에 병합,
-      명사로 굳어 동사 카드가 없던 고빈도 동사(wissen·essen·hören·treffen·trinken·schreiben …) 복원,
+      동사 카드가 없던 고빈도 동사 복원(wissen·essen은 오염된 Weiß·Esse 카드를 승격, hören·trinken·schreiben …은 명사화 카드 교정),
       문장 첫머리 대문자로 들어간 부사·형용사·수사(Heute, Los, Wohl, Drei …) 소문자 교정, 틀린 한국어 뜻 교정
 - it: 대명사 결합형(farlo, dimmi, scusami …)·어미 탈락형(aver, vuol …)·인칭 변화형(possiamo …) 카드를
       위키낱말사전 뜻풀이("compound of the infinitive fare …")로 원형을 찾아 병합, 오역 카드(sono='소리' 등) 교정, 인명 제거
@@ -31,20 +31,18 @@ LEVEL_ORDER = {'A1': 0, 'A2': 1, 'B1': 2, 'B2': 3}
 TRACK_ORDER = {'travel': 0, 'daily': 1, 'fluent': 2}
 
 # ── 독일어 ──────────────────────────────────────────────────────────────────
-DE_PROTECT = {'Leute', 'Eltern', 'Junge', 'Liebe', 'Frage', 'Hilfe', 'Reise', 'Sorge', 'Stunde', 'Seite',
+DE_PROTECT = {'Wissen', 'Essen', 'Treffen', 'Daten', 'Glaube', 'Leute', 'Eltern', 'Junge', 'Liebe', 'Frage', 'Hilfe', 'Reise', 'Sorge', 'Stunde', 'Seite',
               'Stelle', 'Stimme', 'Ruhe', 'Rede', 'Suche', 'Folge', 'Fliege', 'Falle', 'Klinge', 'Leben',
               'Linke', 'Grüne', 'Dicke', 'Stille', 'Leere', 'Schwere', 'Tiefe', 'Frische', 'Schnelle'}
 
 # 제자리 교정: 카드 ID는 그대로, 표제어·품사·뜻을 바꿈 (같은 표제어 카드가 이미 있으면 그 카드로 병합)
 DE_NORMALIZE = {
     # 명사로만 들어가 동사 카드가 없던 고빈도 동사 (명사 뜻은 괄호로 남김)
-    'Wissen':     ('wissen', 'verb', '알다 (das Wissen: 지식)', ['to know (a fact)', 'knowledge (das Wissen)'],
+    # Gemini 보존 목록(Wissen·Essen·Treffen·Leben)은 명사 카드 그대로 두고, 오염된 Weiß(=weiß)·Esse(=esse) 카드를 동사로 승격
+    'Weiß':       ('wissen', 'verb', '알다', ['to know (a fact)'],
                    ['weiß', 'weißt', 'wisst', 'wusste', 'wussten', 'wusstest', 'gewusst', 'weiss']),
-    'Essen':      ('essen', 'verb', '먹다 (das Essen: 음식, 식사)', ['to eat', 'food, meal (das Essen)'],
-                   ['isst', 'esse', 'esst', 'aß', 'aßen', 'gegessen']),
+    'Esse':       ('essen', 'verb', '먹다', ['to eat'], ['isst', 'esse', 'esst', 'aß', 'aßen', 'gegessen']),
     'Hören':      ('hören', 'verb', '듣다', ['to hear', 'to listen'], ['höre', 'hörst', 'hört', 'hörte', 'hörten', 'gehört']),
-    'Treffen':    ('treffen', 'verb', '만나다; 맞히다 (das Treffen: 모임)', ['to meet', 'to hit', 'meeting (das Treffen)'],
-                   ['treffe', 'triffst', 'trifft', 'traf', 'trafen', 'getroffen']),
     'Trinken':    ('trinken', 'verb', '마시다', ['to drink'], ['trinke', 'trinkst', 'trinkt', 'trank', 'tranken', 'getrunken']),
     'Schreiben':  ('schreiben', 'verb', '쓰다, 적다 (das Schreiben: 편지, 문서)', ['to write', 'letter (das Schreiben)'],
                    ['schreibe', 'schreibst', 'schreibt', 'schrieb', 'schrieben', 'geschrieben']),
@@ -104,9 +102,9 @@ DE_MERGE = {
     'Hasse': ('hassen', []), 'Lese': ('lesen', []), 'Liege': ('liegen', []), 'Passe': ('passen', []),
     'Gehöre': ('gehören', []), 'Melde': ('melden', []), 'Bete': ('beten', []), 'Schließe': ('schließen', []),
     'Bleibe': ('bleiben', []), 'Trage': ('tragen', []), 'Sage': ('sagen', ['sagst', 'sagt', 'sagte']),
-    'Schau': ('schauen', []), 'Esse': ('essen', []),
+    'Schau': ('schauen', []),
     'Würde': ('werden', ['würdest', 'würden', 'würdet']), 'Macht': ('machen', ['machst', 'machte']),
-    'Weiß': ('wissen', []), 'Weiss': ('wissen', []),
+    'Weiss': ('wissen', []),
 }
 
 DE_KO_FIX = {

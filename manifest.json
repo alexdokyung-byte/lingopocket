@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T15:47:12Z",
+  "generatedAt": "2026-12-15T15:50:55Z",
   "isDemo": false,
   "languages": {
     "en": {
@@ -17,11 +17,11 @@
     },
     "de": {
       "file": "seed-de.json",
-      "cardCount": 2958,
-      "inflectionCount": 15147,
-      "sizeKB": 3255.7
+      "cardCount": 2960,
+      "inflectionCount": 15140,
+      "sizeKB": 3257.4
     }
   },
-  "buildId": "20261215154712",
+  "buildId": "20261215155056",
   "refinedAt": "2026-12-14T16:13:57Z"
 }
