@@ -57,3 +57,4 @@
 - 그래프: `scripts/build_seed_graph.py`가 기본 시드와 B2 팩을 합쳐 어족·연어를 만들고 두 파일에 나눠 씀
 - 결과: en 3,549 + 2,251 · it 2,829 + 2,971 · de 2,958 + 2,842 = 언어별 5,800장. 모든 B2 카드에 Tatoeba 예문(it·de는 영어 번역 있는 문장만). koGloss는 위키낱말사전 번역표에 한국어가 있을 때만(약 74%), 나머지는 앱 AI 보강
 - 이관 항목: de Würde(B2 새 카드), Weißer→weiß·Armer→arm·Schwarz→schwarz 제자리 교정(ID 유지)과 Schwarzer→schwarz 병합(idAliases), it 결합형 6장(divertiti 등)을 원형 동사(divertire 등)로 제자리 교정. `meta.preferInflection`으로 ich weiß/ich würde는 계속 wissen/werden으로 조회
+- 지명 보강(2026-12-16, Gemini 'B2 마무리 보강 요청서'): `scripts/b2_add_places.py --tatoeba <폴더>`를 b2_build_cards.py 다음, build_seed_graph.py 전에 실행. 주요 국가·대륙·도시 en 32 · it 45 · de 47장을 B2 팩에 추가(관사·성 힌트, crossLang, Tatoeba 예문). 기본 시드의 오염 지명 카드(en japan·china·canada·india·berlin·turkey, it roma)는 ID 유지한 채 지명 카드로 교정
