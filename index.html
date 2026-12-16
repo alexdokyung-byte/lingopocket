@@ -6389,6 +6389,64 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
       showToast('백업 파일을 저장했습니다. iCloud Drive 등 다른 곳에도 보관해 두세요.');
     }
 
+    // 백업 파일 복원: 모듈(adaptive-it·academy-tutor·curriculum-guardrail)이 내보낸 항목.
+    // 내보내기는 각 모듈이 buildBackupJson을 감싸 넣지만 가져오기는 여기서 한 번에 처리한다.
+    // 지금 기기의 기록을 지우지 않도록 합치고, 같은 키는 지금 기기 값을 남긴다.
+    function restoreModuleBackup(parsed) {
+      const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+      const mergeById = (mine, theirs) => {
+        const out = Array.isArray(mine) ? [...mine] : [];
+        const seen = new Set(out.map(y => (isObj(y) && y.id) ? y.id : JSON.stringify(y)));
+        (Array.isArray(theirs) ? theirs : []).forEach(x => {
+          const key = (isObj(x) && x.id) ? x.id : JSON.stringify(x);
+          if (!seen.has(key)) { seen.add(key); out.push(x); }
+        });
+        return out;
+      };
+      // 언어별로 숫자(숙련도)는 큰 쪽, 목록(복습 큐·드릴)은 합침
+      ['grammarMastery', 'remediationQueue', 'customDrills'].forEach(k => {
+        if (!isObj(parsed[k])) return;
+        if (!isObj(state[k])) state[k] = {};
+        Object.entries(parsed[k]).forEach(([l, v]) => {
+          const mine = state[k][l];
+          if (Array.isArray(v)) state[k][l] = k === 'remediationQueue' ? mergeById(mine, v).slice(-6) : mergeById(mine, v);
+          else if (isObj(v)) {
+            const out = isObj(mine) ? { ...mine } : {};
+            Object.entries(v).forEach(([sk, sv]) => {
+              out[sk] = (typeof sv === 'number' && typeof out[sk] === 'number') ? Math.max(out[sk], sv) : (out[sk] ?? sv);
+            });
+            state[k][l] = out;
+          } else if (mine === undefined) state[k][l] = v;
+        });
+      });
+      if (['auto', 'ai', 'device', 'web'].includes(parsed.ttsMode)) state.ttsMode = parsed.ttsMode;
+      if (isObj(parsed.academy) && Array.isArray(parsed.academy.lessons)) {
+        if (!isObj(state.academy)) state.academy = { lessons: [] };
+        state.academy.lessons = mergeById(state.academy.lessons, parsed.academy.lessons);
+      }
+      if (isObj(parsed.customRoleplays)) {
+        if (!isObj(state.customRoleplays)) state.customRoleplays = {};
+        Object.entries(parsed.customRoleplays).forEach(([l, list]) => {
+          if (LANG_IDS.includes(l)) state.customRoleplays[l] = mergeById(state.customRoleplays[l], list);
+        });
+      }
+      // 입문 코스 진도: 완료 유닛은 합치고 현재 유닛은 더 나간 쪽
+      if (isObj(parsed.curriculum)) {
+        if (!isObj(state.curriculum)) state.curriculum = {};
+        const c = state.curriculum;
+        if (typeof parsed.curriculum.enabled === 'boolean') c.enabled = parsed.curriculum.enabled;
+        Object.entries(parsed.curriculum).forEach(([l, v]) => {
+          if (!LANG_IDS.includes(l) || !isObj(v)) return;
+          const cur = isObj(c[l]) ? c[l] : {};
+          const ids = (Array.isArray(v.completedIds) ? v.completedIds : []).filter(id => typeof id === 'string' && id.length <= 40);
+          cur.completedIds = [...new Set([...(Array.isArray(cur.completedIds) ? cur.completedIds : []), ...ids])];
+          const unit = Number.isInteger(v.currentUnit) && v.currentUnit >= 1 ? v.currentUnit : 1;
+          cur.currentUnit = Math.max(Number.isInteger(cur.currentUnit) ? cur.currentUnit : 1, unit);
+          c[l] = cur;
+        });
+      }
+    }
+
     function importPhrasesFromJson() {
       const raw = String(getDraft('json-modal-textarea', ui.jsonText) || '').trim();
       if (!raw) {
@@ -6456,6 +6514,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
             }
           });
         }
+        restoreModuleBackup(parsed);
       }
 
       saveState();
