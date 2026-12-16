@@ -38,15 +38,38 @@ MERGE = {
     "it": {"mani": "mano", "piccola": "piccolo", "brutta": "brutto", "bianca": "bianco", "grossa": "grosso",
            "persa": "perso", "pulita": "pulito", "cari": "caro", "ricca": "ricco", "topi": "topo",
            "leggera": "leggero", "chiama": "chiamare", "sto": "stare", "questi": "questo"},
-    "de": {},
+    "de": {"passiert": "passieren", "gewesen": "sein", "Lag": "liegen", "Steig": "steigen", "Brüder": "Bruder",
+           "spuren": "Spur", "dingen": "Ding", "brach": "brechen", "grünen": "grün", "haaren": "Haar",
+           "arten": "Art", "Blau": "blau", "allem": "alles", "allen": "alle", "Frische": "frisch"},
 }
 # 합치면서 원형 카드 뜻이 좁거나 틀린 것 바로잡기
 BASE_KO = {
     "it": {"topo": "쥐, (컴퓨터) 마우스", "perso": "잃어버린, 길 잃은", "grosso": "큰, 굵은, 중대한",
            "caro": "친애하는, 소중한, 비싼", "questo": "이, 이것, 이 사람", "stare": "있다, 지내다, 머무르다"},
+    "de": {"rot": "빨간, 붉은", "Russe": "러시아인 (남성)", "liegen": "누워 있다, 놓여 있다, 위치하다",
+           "grün": "초록색의, 녹색의", "Fremde": "낯선 사람, 이방인, 타국"},
+}
+BASE_EN = {
+    "de": {"rot": ["red"], "Russe": ["Russian (man)"], "grün": ["green"]},
 }
 # 표제어 표기 바로잡기 (경칭·고유명사)
-LEMMA_FIX = {"en": {"mr": "Mr", "dr": "Dr", "santa": "Santa"}}
+LEMMA_FIX = {"en": {"mr": "Mr", "dr": "Dr", "santa": "Santa"},
+             # de: 형용사·부사·전치사·대명사가 명사처럼 대문자로 들어간 카드, 활용형 표제어
+             "de": {"Prima": "prima", "Schick": "schick", "Treu": "treu", "Positiv": "positiv", "Negativ": "negativ",
+                    "Rund": "rund", "Trotz": "trotz", "Niemand": "niemand", "Nix": "nix", "Au": "au",
+                    "Brillant": "brillant", "Leisten": "leisten", "Füllen": "füllen", "KM": "km", "Rote": "rot",
+                    "russen": "Russe"}}
+# 품사를 잘못 읽어 만든 엉터리 활용형 (Ding을 dingen 동사로 읽어 dingt·dingte…)을 가진 카드
+JUNK_FORMS = {"de": {"spuren", "dingen", "grünen", "haaren", "arten", "russen", "brach"}}
+# Kaikki 발췌에 없는 기본 시드 단어의 품사 변경: 문법·활용형을 직접 넣음
+GRAMMAR_FIX = {
+    "de": {"leisten": ({"aux": "haben", "forms3": ["leistet", "", "geleistet"]},
+                       ["leiste", "leistest", "leistet", "leistete", "leisteten", "geleistet"]),
+           "füllen": ({"aux": "haben", "forms3": ["füllt", "", "gefüllt"]},
+                      ["fülle", "füllst", "füllt", "füllte", "füllten", "gefüllt"]),
+           "Russe": ({"article": "der", "plural": "Russen"}, ["russen"]),
+           "Englisch": ({"article": "das"}, []), "Spanisch": ({"article": "das"}, [])},
+}
 
 
 def curriculum_lemmas(lang):
@@ -95,6 +118,18 @@ def main():
         aliases = seed["meta"].setdefault("idAliases", {})
         stats = {"filled": 0, "dropped": 0, "fixed": 0, "posChanged": 0, "merged": 0}
 
+        for k in [k for k, v in im.items() if v in JUNK_FORMS.get(lang, set())]:
+            del im[k]
+        # 0) 표제어 표기 교정 (Kaikki 조회·활용형이 고친 표제어를 쓰도록 먼저)
+        for old, new in LEMMA_FIX.get(lang, {}).items():
+            c = by_lemma.pop(old, None)
+            if c:
+                c["lemma"] = new
+                by_lemma[new] = c
+                for k, v in im.items():
+                    if v == old:
+                        im[k] = new
+
         # 1) DROP
         drop_set = set(drop)
         dropped_lemmas = {by_id[i]["lemma"] for i in drop}
@@ -118,8 +153,11 @@ def main():
                 stats["posChanged"] += 1
                 c["grammar"] = regrammar(lang, c, fx["pos"], ent)
                 c["pos"] = fx["pos"]
-                for k in [k for k, v in im.items() if v == c["lemma"]]:
-                    del im[k]
+                # 옛 품사의 활용형은 Kaikki에서 새 품사 항목을 찾았을 때만 바꿈
+                # (못 찾으면 형용사 변화형 positive·gekochte 같은 쓸모 있는 형태를 그대로 둠)
+                if ent:
+                    for k in [k for k, v in im.items() if v == c["lemma"]]:
+                        del im[k]
                 for form in new_forms(lang, c["lemma"], ent):
                     im.setdefault(form, c["lemma"])
                 cross = cross_of(lang, ent)
@@ -138,20 +176,20 @@ def main():
             merged[src["id"]] = dst["id"]
             aliases[src["id"]] = dst["id"]
             if form.lower() != base.lower():
-                im[form] = dst["lemma"]
+                im[form.lower()] = dst["lemma"]
             for k, v in list(im.items()):
                 if v == form:
                     im[k] = dst["lemma"]
             stats["merged"] += 1
         for lem, ko in BASE_KO.get(lang, {}).items():
             by_lemma[lem]["koGloss"] = ko
-        for old, new in LEMMA_FIX.get(lang, {}).items():
-            c = by_lemma.get(old)
-            if c:
-                c["lemma"] = new
-                for k, v in im.items():
-                    if v == old:
-                        im[k] = new
+        for lem, en in BASE_EN.get(lang, {}).items():
+            by_lemma[lem]["enGloss"] = en
+        for lem, (gram, forms) in GRAMMAR_FIX.get(lang, {}).items():
+            c = by_lemma[lem]
+            c["grammar"] = gram
+            for form in forms:
+                im[form] = lem
 
         gone = drop_set | set(merged)
         seed["cards"] = cards = [c for c in cards if c["id"] not in gone]

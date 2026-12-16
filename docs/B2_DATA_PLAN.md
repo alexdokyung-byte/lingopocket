@@ -62,10 +62,15 @@
 
 ## 7. 기본 시드 미번역 채움 (PR #14, 2026-12-16)
 
-- 교정표: `data/base/ko-tables/{en,it}.txt` (Gemini 작성, 형식은 B2 표와 같음). de 표는 다시 받는 대로 같은 스크립트로 반영.
-- 적용: `python3 scripts/base_apply_ko.py --langs en,it` → `python3 scripts/build_seed_graph.py` → manifest 크기·개수, sw.js VERSION 갱신.
-- 결과: en 3549→3384장 (DROP 145 · 합침 20 · 빈 뜻 0), it 2829→2802장 (DROP 13 · 합침 14 · 빈 뜻 0).
-- 합침(MERGE): 원형 카드가 이미 있는 복수형·여성형·비교급 카드(legs→leg, mani→mano, piccola→piccolo, biggest→big…)와
-  대소문자 중복(august→August, november→November)은 원형 카드로 합치고 `meta.idAliases`로 학습 기록을 옮긴다.
-  뜻이 따로 굳은 형태(tears 눈물, lies, changes, ones, nuts, longer, remaining, bambina, fa, feci, sulla, alla)는 따로 둔다.
-- curriculum.json의 it seedLemmas 누락 0건 확인 (스크립트가 누락이 있으면 멈춤).
+- 교정표: `data/base/ko-tables/{en,it,de}.txt` (Gemini 작성, 형식은 B2 표와 같음).
+- 적용: `python3 scripts/base_apply_ko.py` → `python3 scripts/build_seed_graph.py` → manifest 크기·개수, sw.js VERSION 갱신.
+- 결과: en 3549→3384장 (DROP 145 · 합침 20), it 2829→2802장 (DROP 13 · 합침 14), de 2958→2927장 (DROP 16 · 합침 15). 세 언어 모두 빈 뜻 0.
+- 합침(MERGE): 원형 카드가 이미 있는 복수형·여성형·비교급·과거형 카드(legs→leg, mani→mano, piccola→piccolo,
+  biggest→big, passiert→passieren, Lag→liegen, Brüder→Bruder…)와 대소문자 중복(august→August, Blau→blau)은
+  원형 카드로 합치고 `meta.idAliases`로 학습 기록을 옮긴다. 뜻이 따로 굳은 형태(tears 눈물, lies, ones, nuts, longer,
+  remaining, bambina, fa, feci, sulla, alla, Fremde, gekocht)는 따로 둔다.
+- de 표기 교정: 명사처럼 대문자로 들어간 형용사·부사·전치사 카드(Prima, Positiv, Trotz, Niemand…)를 소문자로,
+  russen→Russe, Rote→rot(Rot 명사 카드와 공존: 소문자 토큰은 rot, 대문자 토큰은 Rot).
+- 품사를 잘못 읽어 생긴 엉터리 활용형(dingt, gehaart, artet…)은 지우고, Kaikki 발췌에 없어 새 활용형을 못 만든 카드는
+  기존 활용형(positive, gekochte…)을 그대로 둔다.
+- curriculum.json의 it·de seedLemmas 누락 0건 확인 (스크립트가 누락이 있으면 멈춤).
