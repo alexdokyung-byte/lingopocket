@@ -59,3 +59,13 @@
 - 이관 항목: de Würde(B2 새 카드), Weißer→weiß·Armer→arm·Schwarz→schwarz 제자리 교정(ID 유지)과 Schwarzer→schwarz 병합(idAliases), it 결합형 6장(divertiti 등)을 원형 동사(divertire 등)로 제자리 교정. `meta.preferInflection`으로 ich weiß/ich würde는 계속 wissen/werden으로 조회
 - 지명 보강(2026-12-16, Gemini 'B2 마무리 보강 요청서'): `scripts/b2_add_places.py --tatoeba <폴더>`를 b2_build_cards.py 다음, build_seed_graph.py 전에 실행. 주요 국가·대륙·도시 en 32 · it 45 · de 47장을 B2 팩에 추가(관사·성 힌트, crossLang, Tatoeba 예문). 기본 시드의 오염 지명 카드(en japan·china·canada·india·berlin·turkey, it roma)는 ID 유지한 채 지명 카드로 교정
 - koGloss 채움·품질 교정(2026-12-16, Gemini 'B2 미번역 교정표' en·it·de): `scripts/b2_apply_ko.py --tables data/b2/ko-tables`를 b2_add_places.py 다음, build_seed_graph.py 전에 실행. 교정표는 언어별 텍스트 파일(`#DROP` id 목록 · `#FIX` id/품사/koGloss/enGloss · `#TABLE` id/koGloss). 결과: 빈 koGloss en 783 · it 768 · de 762 → 0. 오염 카드 제거(DROP) en 8 · it 3 · de 6, 품사·영어 뜻 교정(FIX) en 56 · it 15 · de 6. 품사가 바뀐 카드는 Kaikki 새 품사 항목으로 문법 정보·활용형·crossLang을 다시 만들고, 옛 뜻으로 고른 예문 19장은 새 뜻에 맞는 Tatoeba 문장으로 교체. 팩 카드 수 en 2,275 · it 3,013 · de 2,883
+
+## 7. 기본 시드 미번역 채움 (PR #14, 2026-12-16)
+
+- 교정표: `data/base/ko-tables/{en,it}.txt` (Gemini 작성, 형식은 B2 표와 같음). de 표는 다시 받는 대로 같은 스크립트로 반영.
+- 적용: `python3 scripts/base_apply_ko.py --langs en,it` → `python3 scripts/build_seed_graph.py` → manifest 크기·개수, sw.js VERSION 갱신.
+- 결과: en 3549→3384장 (DROP 145 · 합침 20 · 빈 뜻 0), it 2829→2802장 (DROP 13 · 합침 14 · 빈 뜻 0).
+- 합침(MERGE): 원형 카드가 이미 있는 복수형·여성형·비교급 카드(legs→leg, mani→mano, piccola→piccolo, biggest→big…)와
+  대소문자 중복(august→August, november→November)은 원형 카드로 합치고 `meta.idAliases`로 학습 기록을 옮긴다.
+  뜻이 따로 굳은 형태(tears 눈물, lies, changes, ones, nuts, longer, remaining, bambina, fa, feci, sulla, alla)는 따로 둔다.
+- curriculum.json의 it seedLemmas 누락 0건 확인 (스크립트가 누락이 있으면 멈춤).
