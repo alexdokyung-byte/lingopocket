@@ -5,9 +5,9 @@
   "languages": {
     "en": {
       "file": "seed-en.json",
-      "cardCount": 3549,
-      "inflectionCount": 4504,
-      "sizeKB": 3559.0,
+      "cardCount": 3384,
+      "inflectionCount": 4332,
+      "sizeKB": 3449.9,
       "extraFiles": {
         "b2": "seed-en-b2.json"
       },
@@ -15,14 +15,14 @@
         "b2": 2275
       },
       "extraSizeKB": {
-        "b2": 2066.5
+        "b2": 2066.4
       }
     },
     "it": {
       "file": "seed-it.json",
-      "cardCount": 2829,
-      "inflectionCount": 15665,
-      "sizeKB": 2999.2,
+      "cardCount": 2802,
+      "inflectionCount": 15672,
+      "sizeKB": 2994.3,
       "extraFiles": {
         "b2": "seed-it-b2.json"
       },
@@ -30,14 +30,14 @@
         "b2": 3013
       },
       "extraSizeKB": {
-        "b2": 3177.3
+        "b2": 3177.1
       }
     },
     "de": {
       "file": "seed-de.json",
-      "cardCount": 2958,
-      "inflectionCount": 15179,
-      "sizeKB": 3270.2,
+      "cardCount": 2927,
+      "inflectionCount": 15118,
+      "sizeKB": 3257.2,
       "extraFiles": {
         "b2": "seed-de-b2.json"
       },
@@ -49,6 +49,6 @@
       }
     }
   },
-  "buildId": "20261216123340",
+  "buildId": "20261216151803",
   "refinedAt": "2026-12-14T16:13:57Z"
 }
