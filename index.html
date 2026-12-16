@@ -2626,7 +2626,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
     const SEED_TRACKS = [
       { id: 'travel', label: '✈️ 여행 우선 (A1)' },
       { id: 'daily', label: '☕ 일상 회화 (A2)' },
-      { id: 'fluent', label: '🗣️ 프리토킹 (B1)' },
+      { id: 'fluent', label: '🗣️ 프리토킹 (B1~B2)' },
       { id: 'all', label: '🌐 전체' }
     ];
     const PRON_FLAG_DESC = {
@@ -2796,6 +2796,10 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
         this.dbName = 'lingopocket_seed_db_v1';
         this.db = null;
         this.seeds = { en: null, it: null, de: null };
+        // 기본 시드(A1~B1)와 따로 받는 확장 팩(B2: seed-{lang}-b2.json). seeds[lang]은 둘을 합친 보기
+        this.baseSeeds = { en: null, it: null, de: null };
+        this.extraSeeds = { en: null, it: null, de: null };
+        this.extraLoading = {};
         this.byId = { en: new Map(), it: new Map(), de: new Map() };
         this.byLemma = { en: new Map(), it: new Map(), de: new Map() };
         this.enrichments = new Map();
@@ -2819,7 +2823,9 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
           });
           for (const lang of LANG_IDS) {
             const rec = await this.getRecord('seeds', lang);
-            if (rec && Array.isArray(rec.cards)) this.indexSeed(lang, rec);
+            const extra = await this.getRecord('seeds', `${lang}:b2`);
+            if (extra && Array.isArray(extra.cards)) this.extraSeeds[lang] = extra;
+            if (rec && Array.isArray(rec.cards)) { this.baseSeeds[lang] = rec; this.rebuildIndex(lang); }
           }
           const allEnrich = await this.getAll('enrichments');
           allEnrich.forEach(e => { if (e && e.id) this.enrichments.set(e.id, e); });
@@ -2834,7 +2840,91 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
           // 현재 언어 시드가 없으면 ./data/seed-{lang}.json 조용히 자동 탐색
           if (!this.seeds[state.activeLang]) {
             this.fetchSeedFromServer(state.activeLang, { silent: true }).catch(() => {});
+          } else {
+            this.ensureExtraSeed(state.activeLang).catch(() => {});
           }
+        }
+      }
+
+      // B2 확장 팩은 프리토킹·전체 트랙을 고른 학습자만 받음 (데이터 절약)
+      wantsExtra() {
+        return typeof state !== 'undefined' && ['fluent', 'all'].includes(state.seedTrack);
+      }
+
+      // 기본 시드 + 확장 팩을 하나의 보기로 합쳐 색인 (같은 ID·표제어는 기본 시드가 우선)
+      rebuildIndex(lang) {
+        const base = this.baseSeeds[lang];
+        if (!base) return;
+        const extra = this.extraSeeds[lang];
+        if (!extra || !Array.isArray(extra.cards) || !extra.cards.length) {
+          this.indexSeed(lang, { ...base, inflectionMap: { ...(base.inflectionMap || {}) } });
+          return;
+        }
+        const ids = new Set(base.cards.map(c => c && c.id));
+        const lemmas = new Set(base.cards.map(c => c && String(c.lemma || '').toLowerCase()));
+        const addCards = extra.cards.filter(c => c && c.id && !ids.has(c.id) && !lemmas.has(String(c.lemma || '').toLowerCase()));
+        const meta = { ...(base.meta || {}), idAliases: { ...(extra.meta?.idAliases || {}), ...(base.meta?.idAliases || {}) }, extraPacks: [{ name: extra.pack || 'b2', cardCount: addCards.length }] };
+        this.indexSeed(lang, {
+          ...base,
+          meta,
+          cards: base.cards.concat(addCards),
+          inflectionMap: { ...(extra.inflectionMap || {}), ...(base.inflectionMap || {}) }
+        });
+      }
+
+      async getManifest() {
+        try {
+          const res = await fetchDataFile('manifest.json');
+          return res.ok ? await res.json() : null;
+        } catch (e) { return null; }
+      }
+
+      // 서버 manifest에 확장 팩이 있고, 아직 없거나 buildId가 바뀌었으면 받아서 합침
+      async ensureExtraSeed(lang, { force = false, manifest = null } = {}) {
+        if (!LANG_IDS.includes(lang) || !this.baseSeeds[lang] || this.extraLoading[lang]) return null;
+        if (!force && !this.wantsExtra()) return null;
+        if (!/^(https?|capacitor):/.test(location.protocol)) return null;
+        this.extraLoading[lang] = true;
+        try {
+          const mf = manifest || await this.getManifest();
+          const file = mf?.languages?.[lang]?.extraFiles?.b2;
+          if (!file) return null;
+          const serverId = String(mf.buildId || mf.generatedAt || '');
+          const cur = this.extraSeeds[lang];
+          if (cur && serverId && String(cur.serverBuildId || '') === serverId) return cur;
+          const res = await fetchDataFile(file);
+          if (!res.ok) return null;
+          const payload = await res.json();
+          if (!payload || !Array.isArray(payload.cards) || !payload.cards.length) return null;
+          if (payload.meta?.lang && payload.meta.lang !== lang) return null;
+          const record = {
+            lang: `${lang}:b2`,
+            pack: 'b2',
+            meta: payload.meta || {},
+            cards: payload.cards,
+            inflectionMap: (payload.inflectionMap && typeof payload.inflectionMap === 'object') ? payload.inflectionMap : {},
+            loadedAt: Date.now(),
+            serverBuildId: serverId || String(payload?.meta?.buildId || '')
+          };
+          this.extraSeeds[lang] = record;
+          await this.putRecord('seeds', record);
+          const before = this.seeds[lang]?.cards?.length || 0;
+          this.rebuildIndex(lang);
+          const added = (this.seeds[lang]?.cards?.length || 0) - before;
+          if (added > 0 && typeof showToast === 'function') showToast(`${getLangData(lang).name} B2 확장 단어 ${added.toLocaleString()}개를 추가했습니다 📚`);
+          if (typeof render === 'function') render();
+          return record;
+        } catch (e) {
+          return null;
+        } finally {
+          this.extraLoading[lang] = false;
+        }
+      }
+
+      // 트랙을 바꿀 때 호출: 프리토킹·전체면 확장 팩을 받음 (이미 받은 팩은 그대로 둠)
+      onTrackChanged() {
+        if (this.wantsExtra() && this.baseSeeds[state.activeLang]) {
+          this.ensureExtraSeed(state.activeLang).catch(() => {});
         }
       }
 
@@ -2848,6 +2938,12 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
           const stale = LANG_IDS.filter(l => this.seeds[l] && String(this.seeds[l].serverBuildId || '') !== serverId);
           for (const l of stale) {
             await this.fetchSeedFromServer(l, { silent: true, serverBuildId: serverId });
+          }
+          // 받아 둔 확장 팩도 buildId가 바뀌었으면 새로 받음
+          for (const l of LANG_IDS) {
+            if (this.extraSeeds[l] && String(this.extraSeeds[l].serverBuildId || '') !== serverId) {
+              await this.ensureExtraSeed(l, { force: true, manifest });
+            }
           }
           if (stale.length) showToast(`새 단어 데이터로 업데이트했습니다 (${stale.map(l => getLangData(l).flag).join(' ')}) · 학습 기록은 그대로입니다`);
         } catch (e) {}
@@ -2961,6 +3057,19 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
           ? payload.meta.lang
           : (LANG_IDS.includes(String(payload.cards[0]?.id || '').split('-')[0]) ? String(payload.cards[0].id).split('-')[0] : null);
         if (!lang) throw new Error('시드 JSON에서 언어 코드(en/it/de)를 판별할 수 없습니다.');
+        // 확장 팩 파일(seed-{lang}-b2.json)을 직접 고른 경우: 기본 시드를 덮지 않고 팩으로 저장
+        if (payload?.meta?.pack === 'b2') {
+          if (!this.baseSeeds[lang]) throw new Error('B2 확장 팩보다 기본 시드(seed-' + lang + '.json)를 먼저 불러와 주세요.');
+          const extra = {
+            lang: `${lang}:b2`, pack: 'b2', meta: payload.meta, cards: payload.cards,
+            inflectionMap: (payload.inflectionMap && typeof payload.inflectionMap === 'object') ? payload.inflectionMap : {},
+            loadedAt: Date.now(), serverBuildId: serverBuildId || String(payload.meta.buildId || '')
+          };
+          this.extraSeeds[lang] = extra;
+          this.rebuildIndex(lang);
+          await this.putRecord('seeds', extra);
+          return extra;
+        }
 
         const record = {
           lang,
@@ -2971,7 +3080,8 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
           source,
           serverBuildId: serverBuildId || String(payload?.meta?.buildId || '')
         };
-        this.indexSeed(lang, record);
+        this.baseSeeds[lang] = record;
+        this.rebuildIndex(lang);
         await this.putRecord('seeds', record);
         return record;
       }
@@ -2999,6 +3109,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
             } catch (e) {}
           }
           const rec = await this.saveSeedPayload(payload, 'server', buildId || String(payload?.meta?.buildId || ''));
+          this.ensureExtraSeed(lang).catch(() => {});
           if (!silent) {
             sound.playCorrect();
             showToast(`${getLangData(lang).name} 시드 DB ${rec.cards.length.toLocaleString()}단어를 적재했습니다! 📚`);
@@ -3040,9 +3151,12 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
         const targets = lang ? [lang] : LANG_IDS;
         for (const l of targets) {
           this.seeds[l] = null;
+          this.baseSeeds[l] = null;
+          this.extraSeeds[l] = null;
           this.byId[l] = new Map();
           this.byLemma[l] = new Map();
           await this.deleteRecord('seeds', l);
+          await this.deleteRecord('seeds', `${l}:b2`);
         }
         sound.playTap();
         showToast(lang ? `${getLangData(lang).name} 시드 DB 캐시를 삭제했습니다.` : '모든 시드 DB 캐시를 삭제했습니다.');
@@ -6483,7 +6597,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
                 <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                   ${SEED_TRACKS.map(tr => `
                     <button
-                      onclick="state.seedTrack = '${tr.id}'; saveState(); render();"
+                      onclick="state.seedTrack = '${tr.id}'; saveState(); render(); seedDB.onTrackChanged();"
                       class="px-2.5 py-1.5 rounded-xl text-[11px] font-black whitespace-nowrap border-2 ${state.seedTrack === tr.id ? 'bg-[#CE82FF] border-[#A55EEA] text-white' : 'bg-white border-[#E9D5FF] text-[#6B21A8]'}"
                     >${tr.label}</button>
                   `).join('')}
@@ -8410,6 +8524,8 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
       render();
       if (!seedDB.seeds[langId] && /^(https?|capacitor):/.test(location.protocol)) {
         seedDB.fetchSeedFromServer(langId, { silent: true }).catch(() => {});
+      } else {
+        seedDB.ensureExtraSeed(langId).catch(() => {});
       }
     };
     window.switchTab = (tabId) => {
