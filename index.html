@@ -2863,7 +2863,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
         const ids = new Set(base.cards.map(c => c && c.id));
         const lemmas = new Set(base.cards.map(c => c && String(c.lemma || '').toLowerCase()));
         const addCards = extra.cards.filter(c => c && c.id && !ids.has(c.id) && !lemmas.has(String(c.lemma || '').toLowerCase()));
-        const meta = { ...(base.meta || {}), idAliases: { ...(extra.meta?.idAliases || {}), ...(base.meta?.idAliases || {}) }, extraPacks: [{ name: extra.pack || 'b2', cardCount: addCards.length }] };
+        const meta = { ...(base.meta || {}), idAliases: { ...(extra.meta?.idAliases || {}), ...(base.meta?.idAliases || {}) }, preferInflection: { ...(extra.meta?.preferInflection || {}), ...(base.meta?.preferInflection || {}) }, extraPacks: [{ name: extra.pack || 'b2', cardCount: addCards.length }] };
         this.indexSeed(lang, {
           ...base,
           meta,
@@ -3011,6 +3011,16 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
         });
         this.byId[lang] = idMap;
         this.byLemma[lang] = lemmaMap;
+        // 독일어: 소문자 카드에 가려진 대문자 명사 카드 (arm 형용사 ↔ Arm 팔, leben ↔ Leben). 대문자로 쓴 토큰에만 사용
+        const capMap = new Map();
+        if (lang === 'de') {
+          (payload.cards || []).forEach(c => {
+            const lem = String(c?.lemma || '');
+            if (c && c.id && /^\p{Lu}/u.test(lem) && lemmaMap.get(lem.toLowerCase()) !== c) capMap.set(lem.toLowerCase(), c);
+          });
+        }
+        this.capLemma = this.capLemma || {};
+        this.capLemma[lang] = capMap;
         this.migrateIdAliases(lang, payload.meta?.idAliases, idMap);
         // 예전 시드 파일 보호: 다른 표제어와 겹치거나 2글자 이하인 활용형 항목은 무시
         // (예: haben→bezahlen, lo→la 같은 오염 항목이 AI 프롬프트의 '검증된 팩트'로 들어가지 않게)
@@ -3024,6 +3034,14 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
           cleanInfl[k] = v;
         });
         payload.inflectionMap = cleanInfl;
+        // 같은 철자의 표제어 카드가 있어도 활용형으로 먼저 찾을 단어 (de: ich weiß → wissen, ich würde → werden)
+        const pref = new Map();
+        Object.entries(payload.meta?.preferInflection || {}).forEach(([k, v]) => {
+          const target = lemmaMap.get(String(v).toLowerCase());
+          if (target) pref.set(String(k).toLowerCase(), target);
+        });
+        this.preferInfl = this.preferInfl || {};
+        this.preferInfl[lang] = pref;
       }
 
       // 시드 정제로 합쳐진 카드(예: en said → say)의 학습 기록을 새 ID로 옮김
@@ -3200,6 +3218,17 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
           return null;
         }
         const direct = this.byLemma[lang].get(low);
+        const raw = String(rawToken || '').replace(/^[^\p{L}]+/u, '');
+        const capitalized = /^\p{Lu}/u.test(raw);
+        if (lang === 'de' && capitalized) {
+          // 대문자로 쓴 독일어 토큰은 명사 카드 우선 (den Arm → Arm, die Würde → Würde)
+          const cap = this.capLemma?.de?.get(low);
+          if (cap) return cap;
+          if (direct && /^\p{Lu}/u.test(String(direct.lemma))) return direct;
+        }
+        // 같은 철자의 표제어 카드보다 활용형을 먼저 찾을 단어 (ich weiß → wissen, ich würde → werden)
+        const pref = this.preferInfl?.[lang]?.get(low);
+        if (pref) return pref;
         if (direct) return direct;
         const mapped = this.seeds[lang].inflectionMap?.[low];
         return mapped ? (this.byLemma[lang].get(String(mapped).toLowerCase()) || null) : null;

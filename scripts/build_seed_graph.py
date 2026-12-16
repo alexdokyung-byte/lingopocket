@@ -3,7 +3,8 @@
 """
 링고포켓 단어 그래프 만들기 (1안: 통합 그래프)
 
-seed-{en,it,de}.json 카드마다 두 가지 연결을 붙입니다.
+seed-{en,it,de}.json 카드마다 두 가지 연결을 붙입니다. B2 확장 팩(seed-{lang}-b2.json)이 있으면
+기본 시드와 합친 전체 카드로 그래프를 만들고 각 파일에 나눠 씁니다 (A1~B2 사이 어족·연어 연결).
   - family : 같은 어족(파생어) 묶음 키. 예) en create·creation·creative·creator → "fam:en:create"
   - colloc : 예문에서 자주 함께 나오는 내용어 카드 ID (최대 4개)
 
@@ -133,6 +134,12 @@ TOKEN_RE = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)?", re.UNICODE)
 
 def load(lang):
     return json.loads((ROOT / f"seed-{lang}.json").read_text(encoding="utf-8"))
+
+
+def load_pack(lang):
+    """B2 확장 팩(seed-{lang}-b2.json)이 있으면 함께 읽음. 그래프는 기본+팩 전체로 만들고 파일은 따로 씀."""
+    path = ROOT / f"seed-{lang}-b2.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
 def is_content(card):
@@ -292,7 +299,10 @@ def main():
     manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
 
     for lang in LANGS:
-        payload = load(lang)
+        base = load(lang)
+        pack = load_pack(lang)
+        payload = {"meta": base.get("meta", {}), "cards": base["cards"] + (pack["cards"] if pack else []),
+                   "inflectionMap": {**((pack or {}).get("inflectionMap") or {}), **(base.get("inflectionMap") or {})}}
         cards = payload["cards"]
         id2 = {c["id"]: c for c in cards}
         fam_of, fam_sizes, links = build_families(lang, cards)
@@ -320,12 +330,16 @@ def main():
                 c["family"] = fam_of[c["id"]]
             if c["id"] in colloc:
                 c["colloc"] = colloc[c["id"]]
-        meta = payload.setdefault("meta", {})
-        meta["graph"] = {"builtAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                         "families": len(fam_sizes), "familyCards": len(fam_of), "collocCards": len(colloc)}
-        meta["buildId"] = build_id
-        (ROOT / f"seed-{lang}.json").write_text(
-            json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        graph = {"builtAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                 "families": len(fam_sizes), "familyCards": len(fam_of), "collocCards": len(colloc),
+                 "withPacks": ["b2"] if pack else []}
+        for doc, name in ((base, f"seed-{lang}.json"), (pack, f"seed-{lang}-b2.json")):
+            if not doc:
+                continue
+            meta = doc.setdefault("meta", {})
+            meta["graph"] = graph
+            meta["buildId"] = build_id
+            (ROOT / name).write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     if not args.dry_run and manifest:
         manifest["buildId"] = build_id
         manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
