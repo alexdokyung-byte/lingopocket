@@ -49,3 +49,11 @@
 2. (Claude) 후보를 위 품질 기준으로 걸러 2,000~2,900개로 확정, Kaikki·Tatoeba로 카드 생성 스크립트 작성
 3. (Claude) seed-*-b2.json 분리 로딩 + 테스트 → PR
 4. 학습 데이터(state.srs) 영향 없음: 새 카드 ID는 현재 최대 번호 뒤에 이어 붙임
+
+## 6. 진행 결과 (2026-12-16)
+- 후보: `scripts/b2_candidates.py` → `data/b2/candidates-{lang}.tsv` (en 3,038 · it 4,010 · de 3,835)
+- 사전 추출: `scripts/b2_extract_kaikki.py --kaikki-dir <kaikki 덤프> --out <작업 폴더>` (후보 단어 항목과 영어 번역표 역색인만 작게 저장)
+- 카드 생성: `scripts/b2_build_cards.py --kaikki <작업 폴더> --tatoeba <tatoeba 폴더>` → `seed-{lang}-b2.json`, `data/b2/report-{lang}.tsv`(후보별 채택·제외 사유), manifest `extraFiles.b2`
+- 그래프: `scripts/build_seed_graph.py`가 기본 시드와 B2 팩을 합쳐 어족·연어를 만들고 두 파일에 나눠 씀
+- 결과: en 3,549 + 2,251 · it 2,829 + 2,971 · de 2,958 + 2,842 = 언어별 5,800장. 모든 B2 카드에 Tatoeba 예문(it·de는 영어 번역 있는 문장만). koGloss는 위키낱말사전 번역표에 한국어가 있을 때만(약 74%), 나머지는 앱 AI 보강
+- 이관 항목: de Würde(B2 새 카드), Weißer→weiß·Armer→arm·Schwarz→schwarz 제자리 교정(ID 유지)과 Schwarzer→schwarz 병합(idAliases), it 결합형 6장(divertiti 등)을 원형 동사(divertire 등)로 제자리 교정. `meta.preferInflection`으로 ich weiß/ich würde는 계속 wissen/werden으로 조회
