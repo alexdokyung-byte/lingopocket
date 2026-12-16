@@ -12,25 +12,25 @@
         "b2": "seed-en-b2.json"
       },
       "extraCounts": {
-        "b2": 2283
+        "b2": 2275
       },
       "extraSizeKB": {
-        "b2": 2055.5
+        "b2": 2066.5
       }
     },
     "it": {
       "file": "seed-it.json",
       "cardCount": 2829,
       "inflectionCount": 15665,
-      "sizeKB": 2999.3,
+      "sizeKB": 2999.2,
       "extraFiles": {
         "b2": "seed-it-b2.json"
       },
       "extraCounts": {
-        "b2": 3016
+        "b2": 3013
       },
       "extraSizeKB": {
-        "b2": 3158.7
+        "b2": 3177.3
       }
     },
     "de": {
@@ -42,13 +42,13 @@
         "b2": "seed-de-b2.json"
       },
       "extraCounts": {
-        "b2": 2889
+        "b2": 2883
       },
       "extraSizeKB": {
-        "b2": 2917.0
+        "b2": 2938.3
       }
     }
   },
-  "buildId": "20261216115128",
+  "buildId": "20261216123340",
   "refinedAt": "2026-12-14T16:13:57Z"
 }
