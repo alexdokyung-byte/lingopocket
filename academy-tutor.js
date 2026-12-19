@@ -24,7 +24,8 @@
     return;
   }
 
-  const MAX_LESSONS = 12;
+  const MAX_LESSONS = 12; // 📌 보관하지 않은 강의는 언어별 최근 12개만 남김
+  const MAX_PINNED = 20; // 📌 보관은 언어별 최대 20개 (자동 정리 대상 아님)
   const MAX_CUSTOM_RP = 6;
 
   const LESSON_PRESETS = {
@@ -221,14 +222,7 @@
       });
       const lesson = sanitizeLesson(raw, langId, topic);
       state.academy.lessons.unshift(lesson);
-      // 언어별로 최근 강의만 남기기
-      const keep = [];
-      const count = {};
-      for (const l of state.academy.lessons) {
-        count[l.lang] = (count[l.lang] || 0) + 1;
-        if (count[l.lang] <= MAX_LESSONS) keep.push(l);
-      }
-      state.academy.lessons = keep;
+      pruneLessons();
       saveState();
       ui.academy.lessonId = lesson.id;
       ui.academy.drillIdx = 0;
@@ -243,6 +237,85 @@
       ui.academy.loading = false;
       render();
     }
+  }
+
+  // 언어별로 최근 강의만 남기기 (📌 보관한 강의는 그대로)
+  function pruneLessons() {
+    const keep = [];
+    const count = {};
+    for (const l of state.academy.lessons) {
+      if (l.pinned) { keep.push(l); continue; }
+      count[l.lang] = (count[l.lang] || 0) + 1;
+      if (count[l.lang] <= MAX_LESSONS) keep.push(l);
+    }
+    state.academy.lessons = keep;
+  }
+
+  function pinnedCount(langId) {
+    return state.academy.lessons.filter(l => l.lang === langId && l.pinned).length;
+  }
+
+  // 📌 보관: 오프라인(비행기·기차)에서도 계속 볼 강의를 자동 정리에서 빼 둠
+  function togglePinLesson(id) {
+    ensureAcademyState();
+    const L = state.academy.lessons.find(l => l.id === id);
+    if (!L) return;
+    if (!L.pinned && pinnedCount(L.lang) >= MAX_PINNED) {
+      showToast(`📌 보관은 언어별 ${MAX_PINNED}개까지예요. 다 본 강의의 보관을 풀어 주세요.`);
+      return;
+    }
+    L.pinned = !L.pinned;
+    if (!L.pinned) pruneLessons();
+    saveState();
+    sound.playTap();
+    showToast(L.pinned ? '📌 보관했어요. 자동 정리되지 않고 오프라인에서도 볼 수 있어요.' : '보관을 풀었어요. 최근 12개를 넘으면 오래된 것부터 정리돼요.');
+  }
+
+  function pinBtn(L) {
+    return `<button onclick="${on(() => togglePinLesson(L.id))}" class="text-xs px-1.5 py-1 rounded-lg ${L.pinned ? 'bg-[#FEF3C7] text-[#B45309]' : 'text-[#94A3B8]'}" aria-label="${L.pinned ? '보관 풀기' : '보관하기'}" title="${L.pinned ? '보관 풀기' : '📌 보관 (자동 정리 안 됨)'}">📌</button>`;
+  }
+
+  function isOfflineNow() {
+    return !!window.LP_Offline?.isOffline?.();
+  }
+
+  // 오프라인 셀프 체크: AI 첨삭 대신 모범 답안과 직접 비교하고 스스로 채점
+  function selfCheckKey(L, idx) { return `${L.id}-${idx}`; }
+  function startSelfCheck(idx) {
+    ensureAcademyState();
+    const L = currentLesson();
+    if (!L) return;
+    const answer = s(getDraft(answerDraftId(L, idx), ''), 300);
+    if (!answer) { showToast('조립한 문장을 먼저 입력해 주세요.'); return; }
+    if (!ui.academy.selfCheck) ui.academy.selfCheck = {};
+    ui.academy.selfCheck[selfCheckKey(L, idx)] = true;
+    sound.playTap();
+    playPhraseAudio(L.drills[idx].expected, getLangData(L.lang).locale, 0.95);
+    render();
+  }
+  function finishSelfCheck(idx, ok) {
+    ensureAcademyState();
+    const L = currentLesson();
+    if (!L) return;
+    const drill = L.drills[idx];
+    const answer = s(getDraft(answerDraftId(L, idx), ''), 300);
+    L.attempts[idx] = {
+      answer,
+      fb: {
+        isCorrect: !!ok,
+        score: ok ? 100 : 0,
+        corrected: drill.expected,
+        errorTag: '셀프 체크',
+        feedback: ok ? '모범 답안과 비교해 맞게 썼다고 표시했어요. 소리 내어 두 번 따라 읽어 보세요.' : '모범 답안을 보고 한 번 더 조립해 보세요. 인터넷이 연결되면 ✍️ 첨삭받기로 자세한 교정을 받을 수 있어요.',
+        local: true,
+        self: true
+      }
+    };
+    if (ui.academy.selfCheck) delete ui.academy.selfCheck[selfCheckKey(L, idx)];
+    if (!ok) setDraft(answerDraftId(L, idx), '');
+    saveState();
+    if (ok) sound.playCorrect(); else sound.playTap();
+    render();
   }
 
   // ── 🎓 조립 첨삭 ──────────────────────────────────────────────────────────
@@ -270,6 +343,7 @@
       render();
       return;
     }
+    if (isOfflineNow()) { startSelfCheck(idx); return; }
     if (needKey()) return;
 
     ui.academy.grading = true;
@@ -361,15 +435,19 @@
 
       ${mine.length ? `
         <div class="space-y-2">
-          <h3 class="text-sm font-black text-[#3C3C3C] px-1">📚 내 강의 (${mine.length})</h3>
+          <div class="flex items-baseline justify-between px-1">
+            <h3 class="text-sm font-black text-[#3C3C3C]">📚 내 강의 (${mine.length})</h3>
+            <span class="text-[10px] font-bold text-[#94A3B8]">📌 보관 ${pinnedCount(langId)}/${MAX_PINNED} · 나머지는 최근 ${MAX_LESSONS}개만</span>
+          </div>
           ${mine.map(l => {
             const done = Object.values(l.attempts || {}).filter(a => a.fb?.isCorrect).length;
             return `
               <div class="flex items-center gap-2 bg-white border-2 border-[#E5E5E5] rounded-2xl p-3">
                 <button onclick="${on(() => { ui.academy.lessonId = l.id; ui.academy.drillIdx = 0; ui.academy.showAnswer = {}; sound.playTap(); window.scrollTo(0, 0); render(); })}" class="flex-1 text-left min-w-0">
                   <div class="text-sm font-black text-[#3C3C3C] truncate">${escapeHtml(l.coreSentence)}</div>
-                  <div class="text-[11px] font-bold text-[#64748B] truncate">${escapeHtml(l.topic)} · 훈련 ${done}/${l.drills.length}</div>
+                  <div class="text-[11px] font-bold text-[#64748B] truncate">${l.pinned ? '📌 ' : ''}${escapeHtml(l.topic)} · 훈련 ${done}/${l.drills.length}</div>
                 </button>
+                ${pinBtn(l)}
                 <button onclick="${on(() => { state.academy.lessons = state.academy.lessons.filter(x => x.id !== l.id); saveState(); render(); })}" class="text-xs text-[#94A3B8] px-1.5" aria-label="강의 삭제">🗑</button>
               </div>`;
           }).join('')}
@@ -385,11 +463,16 @@
     const att = L.attempts[idx];
     const did = answerDraftId(L, idx);
     const grading = ui.academy.grading;
+    const offline = isOfflineNow();
+    const selfOpen = !!ui.academy.selfCheck?.[selfCheckKey(L, idx)];
 
     return `
       <div class="flex items-center justify-between">
         <button onclick="${on(() => { ui.academy.lessonId = null; sound.playTap(); render(); })}" class="text-xs font-black text-[#64748B]">← 내 강의 목록</button>
-        <span class="text-[11px] font-bold text-[#94A3B8] truncate max-w-[60%]">${escapeHtml(L.topic)}</span>
+        <div class="flex items-center gap-1 min-w-0 max-w-[65%]">
+          <span class="text-[11px] font-bold text-[#94A3B8] truncate">${escapeHtml(L.topic)}</span>
+          ${pinBtn(L)}
+        </div>
       </div>
 
       <div class="bg-white border-2 border-[#E5E5E5] rounded-3xl p-4 space-y-3">
@@ -453,8 +536,22 @@
           placeholder="${escapeHtml(lang.name)}로 문장을 조립해 보세요">${escapeHtml(getDraft(did, ''))}</textarea>
         <div class="grid grid-cols-3 gap-2">
           <button onclick="${on(() => { setDraft(did, ''); render(); })}" class="btn-3d btn-white py-2.5 rounded-2xl text-xs font-black">지우기</button>
-          <button onclick="${on(() => gradeAcademyDrill(idx))}" ${grading ? 'disabled' : ''} class="btn-3d btn-purple col-span-2 py-2.5 rounded-2xl text-sm font-black">${grading ? '⏳ 첨삭 중…' : '✍️ 첨삭받기'}</button>
+          <button onclick="${on(() => gradeAcademyDrill(idx))}" ${grading ? 'disabled' : ''} class="btn-3d btn-purple col-span-2 py-2.5 rounded-2xl text-sm font-black">${grading ? '⏳ 첨삭 중…' : (offline ? '👀 정답과 비교하기' : '✍️ 첨삭받기')}</button>
         </div>
+        ${offline && !selfOpen ? `<p class="text-[10px] font-bold text-[#0369A1]">✈️ 오프라인이라 AI 첨삭 대신 모범 답안과 직접 비교해요.</p>` : ''}
+        ${selfOpen ? `
+          <div class="rounded-2xl p-3 space-y-2 border-2 bg-[#F0F9FF] border-[#7DD3FC]">
+            <div class="text-[11px] font-black text-[#0369A1]">👀 셀프 체크 · 모범 답안과 비교해 보세요</div>
+            <div class="text-[11px] text-[#64748B]">내 답: ${escapeHtml(getDraft(did, ''))}</div>
+            <div class="flex items-start gap-2">
+              <div class="flex-1 text-sm font-black text-[#3C3C3C]">${escapeHtml(drill.expected)}</div>
+              ${speakBtn(drill.expected, loc)}
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="${on(() => finishSelfCheck(idx, false))}" class="btn-3d btn-white py-2 rounded-xl text-xs font-black">🔁 다시 해 볼게요</button>
+              <button onclick="${on(() => finishSelfCheck(idx, true))}" class="btn-3d btn-green py-2 rounded-xl text-xs font-black">⭕ 맞게 썼어요</button>
+            </div>
+          </div>` : ''}
 
         ${att ? `
           <div class="rounded-2xl p-3 space-y-1.5 border-2 ${att.fb.isCorrect ? 'bg-[#F0FFE5] border-[#58CC02]' : 'bg-[#FFF7ED] border-[#FDBA74]'}">

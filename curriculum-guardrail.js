@@ -363,6 +363,7 @@
 
   window.LP_Curriculum = {
     loadCurriculum,
+    getUnits,
     ensureCurriculumState,
     getActiveUnit,
     getActiveUnitSync,
