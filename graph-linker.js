@@ -65,8 +65,9 @@
     return { family, colloc };
   }
 
-  function curriculumGuardOn() {
-    return typeof state !== 'undefined' && !!state.curriculum?.enabled;
+  function curriculumGuardOn(lang) {
+    if (window.LP_Curriculum?.isGuardOn) return window.LP_Curriculum.isGuardOn(lang);
+    return typeof state !== 'undefined' && !!state.curriculum?.enabledByLang?.[lang];
   }
 
   /**
@@ -76,7 +77,7 @@
    * 반환: [{ card, anchor, reason }] (reason은 화면 배지에 그대로 씀)
    */
   function pickBridgeCards(lang, { count = 1, excludeIds = [] } = {}) {
-    if (curriculumGuardOn()) return [];
+    if (curriculumGuardOn(lang)) return [];
     const idx = ensureGraphIndex(lang);
     if (!idx || !idx.hasGraph || typeof state === 'undefined') return [];
     const srs = state.srs || {};

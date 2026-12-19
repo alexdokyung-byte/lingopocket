@@ -1,5 +1,22 @@
 {
   "version": 1,
+  "courses": {
+    "it": {
+      "label": "입문",
+      "title": "이탈리아어 입문 코스",
+      "levelRange": "A1-A2"
+    },
+    "de": {
+      "label": "입문",
+      "title": "독일어 입문 코스",
+      "levelRange": "A1-A2"
+    },
+    "en": {
+      "label": "중급",
+      "title": "영어 중급 실전 코스 (B1~B2)",
+      "levelRange": "B1-B2"
+    }
+  },
   "it": [
     {
       "id": "it-u01",
@@ -911,6 +928,515 @@
           "target": "Auf welchem Gleis fährt der Zug?",
           "ko": "기차가 몇 번 플랫폼에서 출발하나요?",
           "note": "역무원 문의 실전 핵심 문장"
+        }
+      ],
+      "unlocksDrill": "roleplay"
+    }
+  ],
+  "en": [
+    {
+      "id": "en-u01",
+      "unit": 1,
+      "phase": 1,
+      "phaseTitle": "Phase 1 · 완곡 표현과 시제 감각",
+      "level": "B1",
+      "title": "완곡한 요청과 정중한 제안",
+      "goal": "직접적인 명령 대신 상대의 부담을 줄이는 중급 요청·제안 구문을 자연스럽게 말하기",
+      "maxWords": 12,
+      "allowedGrammar": [
+        "Would you mind + 동명사(-ing)",
+        "I was wondering if + 주어 + 동사",
+        "Could you possibly + 동사원형",
+        "부드러운 승낙/거절 표현"
+      ],
+      "forbiddenGrammar": [
+        "C2급 문어체 도치 구문",
+        "혼합 가정법 과거완료",
+        "3중 이상 중첩 종속절",
+        "고어·격식 법률 어휘"
+      ],
+      "seedLemmas": [
+        "mind",
+        "wonder",
+        "seat",
+        "window",
+        "check",
+        "favor",
+        "possible"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:en:u01:01",
+          "target": "Would you mind switching seats with me?",
+          "ko": "저와 자리를 좀 바꿔 주실 수 있을까요?",
+          "note": "Would you mind + -ing는 '꺼리시나요?' 뜻이라 괜찮을 때는 'Not at all'로 답합니다."
+        },
+        {
+          "id": "curr:en:u01:02",
+          "target": "I was wondering if you could check this.",
+          "ko": "혹시 이것 좀 확인해 주실 수 있는지 궁금해서요.",
+          "note": "I was wondering if...는 부탁할 때 과거진행을 써서 심리적 거리를 두는 정중한 틀입니다."
+        },
+        {
+          "id": "curr:en:u01:03",
+          "target": "Could you possibly send me the updated schedule?",
+          "ko": "혹시 수정된 일정을 저에게 보내 주실 수 있나요?",
+          "note": "Could you에 possibly를 끼워 넣으면 무리한 부탁을 조심스럽게 꺼낼 때 자연스럽습니다."
+        }
+      ],
+      "unlocksDrill": "slot-fill"
+    },
+    {
+      "id": "en-u02",
+      "unit": 2,
+      "phase": 1,
+      "phaseTitle": "Phase 1 · 완곡 표현과 시제 감각",
+      "level": "B1",
+      "title": "현재완료 vs 과거 시제 감각",
+      "goal": "특정 과거 시점(과거형)과 현재까지 이어지는 상태·경험(현재완료/완료진행)을 구분해 쓰기",
+      "maxWords": 12,
+      "allowedGrammar": [
+        "have/has + p.p. (경험·완료·결과)",
+        "have/has been + -ing (지속)",
+        "단순 과거 + 명확한 과거 시점(yesterday, ago)",
+        "already / yet / recently / since / for"
+      ],
+      "forbiddenGrammar": [
+        "미래완료진행(will have been -ing)",
+        "C2급 문어체 분사구문",
+        "가정법 과거완료"
+      ],
+      "seedLemmas": [
+        "recently",
+        "already",
+        "experience",
+        "wait",
+        "finish",
+        "since",
+        "change"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:en:u02:01",
+          "target": "I have been waiting here for twenty minutes.",
+          "ko": "저는 여기서 20분째 기다리고 있어요.",
+          "note": "과거에 시작해 지금도 계속 진행 중인 동작은 have been + -ing로 시간의 길이를 강조합니다."
+        },
+        {
+          "id": "curr:en:u02:02",
+          "target": "Have you ever tried working from a cafe?",
+          "ko": "카페에서 일해 본 적이 있나요?",
+          "note": "막연한 경험 질문은 Have you ever + p.p.를 쓰고, 구체적 시점을 물으면 Did you로 바뀝니다."
+        },
+        {
+          "id": "curr:en:u02:03",
+          "target": "She has already finished the report this morning.",
+          "ko": "그녀는 오늘 아침에 이미 보고서를 끝냈어요.",
+          "note": "현재 시점에도 결과가 남아 있거나 '오늘 아침'이 아직 지나지 않았을 때 현재완료를 씁니다."
+        }
+      ],
+      "unlocksDrill": "slot-fill"
+    },
+    {
+      "id": "en-u03",
+      "unit": 3,
+      "phase": 2,
+      "phaseTitle": "Phase 2 · 구동사와 조동사 뉘앙스",
+      "level": "B1",
+      "title": "회화 필수 구동사 뼈대",
+      "goal": "격식 동사 대신 원어민이 매일 쓰는 핵심 구동사 4가지를 목적어 위치까지 정확히 조립하기",
+      "maxWords": 14,
+      "allowedGrammar": [
+        "figure out + 목적어/의문사절",
+        "end up + -ing",
+        "put off + 명사/-ing",
+        "come up with + 명사",
+        "구동사 대명사 목적어 위치 (put it off)"
+      ],
+      "forbiddenGrammar": [
+        "희귀 3단어 문어체 구동사",
+        "가정법 도치",
+        "복잡한 수동 분사구문"
+      ],
+      "seedLemmas": [
+        "figure",
+        "end",
+        "put",
+        "idea",
+        "solve",
+        "meeting",
+        "plan"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:en:u03:01",
+          "target": "We need to figure out how to fix this.",
+          "ko": "우리는 이것을 어떻게 고칠지 알아내야 해요.",
+          "note": "figure out은 고민해서 해결책이나 원인을 찾아낸다는 뜻으로 how/why 절과 자주 붙습니다."
+        },
+        {
+          "id": "curr:en:u03:02",
+          "target": "We ended up staying home because of rain.",
+          "ko": "비 때문에 우리는 결국 집에 머물게 되었어요.",
+          "note": "end up + -ing는 원래 계획과 달리 '결국 ~하게 되다'라는 결과를 말할 때 핵심 틀입니다."
+        },
+        {
+          "id": "curr:en:u03:03",
+          "target": "Let's not put off the meeting again.",
+          "ko": "회의를 또 미루지는 맙시다.",
+          "note": "put off는 '연기하다'이며, 대명사가 목적어면 반드시 사이에 넣어 put it off로 씁니다."
+        }
+      ],
+      "unlocksDrill": "sentence-build"
+    },
+    {
+      "id": "en-u04",
+      "unit": 4,
+      "phase": 2,
+      "phaseTitle": "Phase 2 · 구동사와 조동사 뉘앙스",
+      "level": "B1",
+      "title": "조동사로 추측·후회 표현하기",
+      "goal": "과거 일에 대한 강한 확신(must have), 약한 추측(might have), 후회(should have)를 구분해 말하기",
+      "maxWords": 14,
+      "allowedGrammar": [
+        "must have + p.p. (~했음에 틀림없다)",
+        "might/could have + p.p. (~했을지도 모른다)",
+        "should have + p.p. (~했어야 했는데)",
+        "should not have + p.p. (~하지 말았어야 했는데)"
+      ],
+      "forbiddenGrammar": [
+        "문어체 가정법 도치(Had I known)",
+        "C2급 양태 부사 중첩",
+        "복합 관계부사"
+      ],
+      "seedLemmas": [
+        "must",
+        "might",
+        "should",
+        "forget",
+        "leave",
+        "traffic",
+        "mistake"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:en:u04:01",
+          "target": "I should have left home ten minutes earlier.",
+          "ko": "집에서 10분 더 일찍 나왔어야 했는데.",
+          "note": "should have + p.p.는 실제로는 못 해서 후회하거나 아쉬울 때 쓰는 대표 구문입니다."
+        },
+        {
+          "id": "curr:en:u04:02",
+          "target": "He must have forgotten about our dinner plan.",
+          "ko": "그가 우리 저녁 약속을 잊어버린 게 틀림없어요.",
+          "note": "must have + p.p.는 정황상 과거에 그랬다고 강하게 확신할 때 사용합니다."
+        },
+        {
+          "id": "curr:en:u04:03",
+          "target": "They might have missed the train in traffic.",
+          "ko": "그들이 차가 막혀서 기차를 놓쳤을지도 몰라요.",
+          "note": "might have + p.p.는 단정하지 않고 하나의 가능성을 열어 둘 때 씁니다."
+        }
+      ],
+      "unlocksDrill": "sentence-build"
+    },
+    {
+      "id": "en-u05",
+      "unit": 5,
+      "phase": 3,
+      "phaseTitle": "Phase 3 · 복문 연결과 조건 가정",
+      "level": "B1+",
+      "title": "관계절로 문장 길게 잇기",
+      "goal": "짧은 단문을 끊지 않고 the reason why, what I mean is, which로 자연스럽게 이어 말하기",
+      "maxWords": 16,
+      "allowedGrammar": [
+        "주격/목적격 관계대명사 (that / which / who)",
+        "관계대명사 what (~하는 것: What I mean is...)",
+        "the reason why / the place where",
+        "계속적 용법 (, which ...)"
+      ],
+      "forbiddenGrammar": [
+        "전치사 + whom 격식 관계절 (to whom 등)",
+        "C2급 분사 도치 구문",
+        "관계절 3중 중첩"
+      ],
+      "seedLemmas": [
+        "reason",
+        "mean",
+        "explain",
+        "recommend",
+        "clear",
+        "helpful",
+        "decide"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:en:u05:01",
+          "target": "What I mean is we need more time.",
+          "ko": "제 말의 요지는 시간이 더 필요하다는 거예요.",
+          "note": "What I mean is...는 내 의도를 정리해 강조할 때 대화에서 가장 자주 쓰는 도입 뼈대입니다."
+        },
+        {
+          "id": "curr:en:u05:02",
+          "target": "That is the reason why I called you.",
+          "ko": "그게 제가 당신에게 전화한 이유예요.",
+          "note": "the reason why 뒤에는 '주어 + 동사'의 평서문 어순이 그대로 옵니다."
+        },
+        {
+          "id": "curr:en:u05:03",
+          "target": "He suggested a quiet hotel, which helped us.",
+          "ko": "그가 조용한 호텔을 추천해 줬고, 그게 도움이 됐어요.",
+          "note": "쉼표 뒤 which는 앞 문장 전체를 받아 '...했는데, 그것이 ~하다'로 부드럽게 이어 줍니다."
+        }
+      ],
+      "unlocksDrill": "sentence-build"
+    },
+    {
+      "id": "en-u06",
+      "unit": 6,
+      "phase": 3,
+      "phaseTitle": "Phase 3 · 복문 연결과 조건 가정",
+      "level": "B1+",
+      "title": "조건절과 실전 가정법",
+      "goal": "조언(If I were you), 예외 조건(unless), 양보 조건(even if)을 섞어 상황을 가정하기",
+      "maxWords": 16,
+      "allowedGrammar": [
+        "가정법 과거 (If + 주어 + 과거동사, 주어 + would/could + 원형)",
+        "If I were you, I would...",
+        "Unless + 긍정문 (~하지 않는 한)",
+        "Even if + 절 (설령 ~라 하더라도)"
+      ],
+      "forbiddenGrammar": [
+        "Were I to / Should you need 문어체 도치",
+        "혼합 가정법 과거완료"
+      ],
+      "seedLemmas": [
+        "unless",
+        "offer",
+        "accept",
+        "chance",
+        "weather",
+        "cancel",
+        "hurry"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:en:u06:01",
+          "target": "If I were you, I would accept it.",
+          "ko": "내가 너라면 그 제안을 받아들일 거야.",
+          "note": "If I were you, I would...는 완곡하게 조언할 때 통째로 입에 붙여 쓰는 중급 필수 틀입니다."
+        },
+        {
+          "id": "curr:en:u06:02",
+          "target": "We will miss the flight unless we hurry.",
+          "ko": "서두르지 않으면 비행기를 놓칠 거예요.",
+          "note": "unless 자체가 'if ... not' 뜻이므로 뒤에 부정어(don't)를 중복해서 넣지 않습니다."
+        },
+        {
+          "id": "curr:en:u06:03",
+          "target": "Even if it rains, we can walk inside.",
+          "ko": "설령 비가 오더라도 실내로 걸어갈 수 있어요.",
+          "note": "Even if는 아직 확정되지 않은 상황을 가정하며 '설령 ~해도'라는 양보 뉘앙스를 줍니다."
+        }
+      ],
+      "unlocksDrill": "7sec-drill"
+    },
+    {
+      "id": "en-u07",
+      "unit": 7,
+      "phase": 3,
+      "phaseTitle": "Phase 3 · 복문 연결과 조건 가정",
+      "level": "B2",
+      "title": "의견 제시·반박·양보 연결어",
+      "goal": "단순한 but을 넘어 although, despite, on the other hand로 논리적인 의견 전개하기",
+      "maxWords": 18,
+      "allowedGrammar": [
+        "Although / Even though + 주어 + 동사",
+        "Despite / In spite of + 명사/-ing",
+        "On the other hand / However",
+        "As far as I know / In my opinion"
+      ],
+      "forbiddenGrammar": [
+        "Notwithstanding / Albeit 등 학술 문어체 접속어",
+        "논문형 명사화 남발"
+      ],
+      "seedLemmas": [
+        "although",
+        "despite",
+        "however",
+        "opinion",
+        "point",
+        "agree",
+        "fair"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:en:u07:01",
+          "target": "Although it is expensive, the quality is great.",
+          "ko": "비싸긴 하지만 품질이 아주 좋아요.",
+          "note": "Although는 접속사라 뒤에 주어+동사가 오며, 한 문장에 but을 함께 쓰지 않습니다."
+        },
+        {
+          "id": "curr:en:u07:02",
+          "target": "Despite the delay, everyone stayed calm and polite.",
+          "ko": "지연에도 불구하고 모두가 침착하고 예의 바르게 있었어요.",
+          "note": "Despite는 전치사라 뒤에 명사나 동명사만 오며, of를 붙이지 않도록 주의합니다."
+        },
+        {
+          "id": "curr:en:u07:03",
+          "target": "I see your point, but let's compare.",
+          "ko": "무슨 말씀인지는 알겠지만 한번 비교해 보죠.",
+          "note": "I see your point는 상대 의견을 먼저 인정한 뒤 반론이나 대안을 꺼낼 때 매끄럽습니다."
+        }
+      ],
+      "unlocksDrill": "7sec-drill"
+    },
+    {
+      "id": "en-u08",
+      "unit": 8,
+      "phase": 4,
+      "phaseTitle": "Phase 4 · 수동·사역·간접화법·협상",
+      "level": "B2",
+      "title": "수동태·사역·익숙함 표현",
+      "goal": "남에게 맡겨 처리하는 have/get ~ done, 예정/규칙의 be supposed to, 적응의 get used to 구사하기",
+      "maxWords": 18,
+      "allowedGrammar": [
+        "have/get + 목적어 + p.p. (~을 수리/처리하게 하다)",
+        "be supposed to + 동사원형 (~하기로 되어 있다)",
+        "be/get used to + 명사/-ing (~에 익숙하다/익숙해지다)",
+        "기본 수동태 (be + p.p.)"
+      ],
+      "forbiddenGrammar": [
+        "이중 수동태(is being expected to be done)",
+        "문어체 형식 주어 it 수동 남발"
+      ],
+      "seedLemmas": [
+        "repair",
+        "suppose",
+        "schedule",
+        "habit",
+        "deliver",
+        "phone",
+        "arrive"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:en:u08:01",
+          "target": "I need to get my phone screen repaired.",
+          "ko": "휴대폰 화면을 수리받아야 해요.",
+          "note": "내가 직접 고치는 게 아니라 전문가에게 맡길 때 get/have + 사물 + p.p.를 씁니다."
+        },
+        {
+          "id": "curr:en:u08:02",
+          "target": "The train was supposed to arrive at nine.",
+          "ko": "그 기차는 9시에 도착하기로 되어 있었어요.",
+          "note": "was supposed to는 원래 예정이나 약속이 있었는데 실제로는 어긋났을 때 자주 씁니다."
+        },
+        {
+          "id": "curr:en:u08:03",
+          "target": "I'm still getting used to driving here.",
+          "ko": "저는 아직 이곳 운전에 익숙해지는 중이에요.",
+          "note": "get used to 뒤의 to는 전치사이므로 반드시 명사나 동명사(-ing)가 옵니다."
+        }
+      ],
+      "unlocksDrill": "7sec-drill"
+    },
+    {
+      "id": "en-u09",
+      "unit": 9,
+      "phase": 4,
+      "phaseTitle": "Phase 4 · 수동·사역·간접화법·협상",
+      "level": "B2",
+      "title": "간접의문문과 전달 화법",
+      "goal": "질문을 문장 안에 끼워 넣을 때 평서문 어순 유지하기 및 다른 사람의 말을 시제 맞춰 전달하기",
+      "maxWords": 18,
+      "allowedGrammar": [
+        "간접의문문 (의문사 + 주어 + 동사: Do you know where...?)",
+        "if / whether 간접의문문",
+        "전달 동사 (tell/ask/mention/explain + that절)",
+        "간접화법 시제 일치"
+      ],
+      "forbiddenGrammar": [
+        "복잡한 문어체 화법 도치",
+        "가정법 종속 화법"
+      ],
+      "seedLemmas": [
+        "ask",
+        "confirm",
+        "detail",
+        "platform",
+        "tell",
+        "whether",
+        "open"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:en:u09:01",
+          "target": "Do you know which platform the train leaves from?",
+          "ko": "기차가 몇 번 승강장에서 출발하는지 아시나요?",
+          "note": "문장 속에 들어간 의문문은 '의문사 + 주어 + 동사' 평서문 어순을 유지하며 전치사 from을 끝에 둡니다."
+        },
+        {
+          "id": "curr:en:u09:02",
+          "target": "Could you tell me whether it is open?",
+          "ko": "거기가 열려 있는지 알려 주실 수 있나요?",
+          "note": "의문사가 없는 Yes/No 질문을 문장에 끼워 넣을 때는 if나 whether로 연결합니다."
+        },
+        {
+          "id": "curr:en:u09:03",
+          "target": "The staff told me that breakfast starts early.",
+          "ko": "직원이 저에게 조식이 일찍 시작한다고 말해 줬어요.",
+          "note": "tell은 뒤에 바로 사람(me)이 오고, say는 사람 없이 that절을 바로 받습니다."
+        }
+      ],
+      "unlocksDrill": "roleplay"
+    },
+    {
+      "id": "en-u10",
+      "unit": 10,
+      "phase": 4,
+      "phaseTitle": "Phase 4 · 수동·사역·간접화법·협상",
+      "level": "B2",
+      "title": "돌발 상황 대처와 실전 협상",
+      "goal": "예약 누락·결제 오류·일정 변경 같은 돌발 상황에서 침착하게 문제를 제기하고 대안을 합의하기",
+      "maxWords": 20,
+      "allowedGrammar": [
+        "There seems to be a problem with...",
+        "Is there any way we could...?",
+        "As long as + 주어 + 동사 (~하기만 하면)",
+        "완곡한 대안 협상 및 조건 재확인"
+      ],
+      "forbiddenGrammar": [
+        "법률 계약서식 고어(heretofore, whereas 등)",
+        "과도한 학술 추상명사"
+      ],
+      "seedLemmas": [
+        "issue",
+        "option",
+        "refund",
+        "arrange",
+        "available",
+        "confirm",
+        "solution"
+      ],
+      "corePhrases": [
+        {
+          "id": "curr:en:u10:01",
+          "target": "There seems to be an issue with my booking.",
+          "ko": "제 예약에 문제가 좀 있는 것 같습니다.",
+          "note": "There seems to be...는 상대를 직접 탓하지 않고 문제를 부드럽게 제기하는 B2 핵심 뼈대입니다."
+        },
+        {
+          "id": "curr:en:u10:02",
+          "target": "Is there any way we could change rooms?",
+          "ko": "혹시 방을 바꿀 수 있는 방법이 있을까요?",
+          "note": "Is there any way + 주어 + could...?는 안 될 수도 있는 대안을 정중히 협상할 때 효과적입니다."
+        },
+        {
+          "id": "curr:en:u10:03",
+          "target": "That works for me as long as there is no fee.",
+          "ko": "추가 수수료만 없다면 저는 그 방안이 좋습니다.",
+          "note": "That works for me + as long as...는 조건부로 대안에 합의할 때 원어민이 가장 자연스럽게 쓰는 틀입니다."
         }
       ],
       "unlocksDrill": "roleplay"
