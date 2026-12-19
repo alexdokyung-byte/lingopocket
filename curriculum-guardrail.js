@@ -1,16 +1,17 @@
 /**
  * ============================================================================
- * LingoPocket AI — 📘 입문 정규 코스 (curriculum.json) + 초급자 보호 모드 (Grammar Guardrail)
+ * LingoPocket AI — 📘 정규 코스 (curriculum.json) + 보호 모드 (Grammar Guardrail)
  *
  * Gemini 2단계 보완 요청서를 앱 구조에 맞춰 통합한 버전입니다.
- * - 데이터: curriculum.json (이탈리아어·독일어 각 10유닛, 유닛마다 핵심 문장 3개)
+ * - 데이터: curriculum.json (이탈리아어·독일어 입문, 영어 중급 B1~B2 각 10유닛, 유닛마다 핵심 문장 3개)
+ *           최상위 "courses": { lang: { label, title, levelRange } } 로 코스 이름을 정함 (없으면 '입문')
  *           앱의 fetchDataFile()로 불러오므로 ./data/ 폴더와 폴더 없는 배포 모두 동작
- * - 학습: AI 튜터 › 🎓 문장 조립 화면 맨 위 "📘 입문 코스" 카드
+ * - 학습: AI 튜터 › 🎓 문장 조립 화면 맨 위 "📘 입문/중급 코스" 카드
  *         유닛을 끝내면 핵심 문장이 FSRS 복습(state.srs)에 바로 들어가고 스마트 세션에 출제됨
  *         (개인 단어장 state.customPhrases에는 섞지 않음)
- * - 보호 모드: 켜면 🎓 강의 만들기·✍️ 롤플레이 만들기 AI 지시문에 현재 유닛의
- *              단어 수·허용/금지 문법 제한이 붙음. 기본값은 꺼짐 (기존 사용자 동작 유지)
- * - 영어(en)는 코스가 없어 아무것도 바뀌지 않음
+ * - 보호 모드: 언어별로 따로 켬(state.curriculum.enabledByLang). 켜면 🎓 강의 만들기·✍️ 롤플레이 등
+ *              AI 지시문에 그 언어 현재 유닛의 단어 수·허용/금지 문법 제한이 붙음. 기본값은 꺼짐.
+ *              예전 공통 스위치(enabled: true) 사용자는 it·de만 켜진 상태로 옮기고 en은 꺼 둠
  *
  * index.html에서 academy-tutor.js 다음 줄에 불러옵니다.
  * ============================================================================
@@ -18,7 +19,7 @@
 (function initLingoPocketCurriculum() {
   if (window.LP_Curriculum) return;
 
-  const SUPPORTED = ['it', 'de'];
+  const SUPPORTED = ['it', 'de', 'en'];
   let cache = null;
   let loading = null;
 
@@ -32,7 +33,8 @@
           : await fetch('./curriculum.json', { cache: 'no-cache' });
         if (!res || !res.ok) throw new Error(`HTTP ${res ? res.status : '?'}`);
         const data = await res.json();
-        cache = { version: data?.version || 1, it: Array.isArray(data?.it) ? data.it : [], de: Array.isArray(data?.de) ? data.de : [] };
+        cache = { version: data?.version || 1, courses: (data?.courses && typeof data.courses === 'object') ? data.courses : {} };
+        SUPPORTED.forEach(l => { cache[l] = Array.isArray(data?.[l]) ? data[l] : []; });
       } catch (e) {
         console.warn('[curriculum] curriculum.json을 불러오지 못했습니다:', e?.message || e);
         cache = null;
@@ -47,7 +49,13 @@
   function ensureCurriculumState() {
     if (typeof state === 'undefined') return null;
     const c = state.curriculum && typeof state.curriculum === 'object' ? state.curriculum : {};
-    if (typeof c.enabled !== 'boolean') c.enabled = false;
+    // 보호 모드: 언어별 스위치. 예전 공통 스위치(enabled)는 입문 코스(it·de)에만 이어 줌
+    if (!c.enabledByLang || typeof c.enabledByLang !== 'object' || Array.isArray(c.enabledByLang)) {
+      const legacy = c.enabled === true;
+      c.enabledByLang = { it: legacy, de: legacy, en: false };
+    }
+    SUPPORTED.forEach(l => { if (typeof c.enabledByLang[l] !== 'boolean') c.enabledByLang[l] = false; });
+    delete c.enabled;
     SUPPORTED.forEach(l => {
       if (!c[l] || typeof c[l] !== 'object') c[l] = {};
       if (!Number.isInteger(c[l].currentUnit) || c[l].currentUnit < 1) c[l].currentUnit = 1;
@@ -55,6 +63,17 @@
     });
     state.curriculum = c;
     return c;
+  }
+
+  function isGuardOn(lang) {
+    const c = ensureCurriculumState();
+    return !!(c && c.enabledByLang && c.enabledByLang[lang]);
+  }
+
+  // 코스 이름: curriculum.json "courses"의 label (영어 '중급', 없으면 '입문')
+  function courseLabel(lang) {
+    const lb = cache?.courses?.[lang]?.label;
+    return typeof lb === 'string' && lb.trim() ? lb.trim() : '입문';
   }
 
   function getUnits(lang) {
@@ -95,7 +114,7 @@
           pron: '발음 듣기 지원',
           tip: p.note || '',
           tag: 'curriculum',
-          unitTitle: `📘 입문 Unit ${unit.unit}`,
+          unitTitle: `📘 ${courseLabel(lang)} Unit ${unit.unit}`,
           isCurriculum: true
         });
       }
@@ -113,14 +132,13 @@
 
   // AI 지시문에 붙일 난이도 제한 (보호 모드가 꺼져 있거나 코스가 없는 언어면 빈 문자열)
   function buildGuardrailPromptSync(lang) {
-    const c = ensureCurriculumState();
-    if (!c || !c.enabled) return '';
+    if (!isGuardOn(lang)) return '';
     const unit = getActiveUnitSync(lang);
     if (!unit) return '';
     return [
       '',
       '',
-      `[학습자 수준 보호 규칙 — 입문 Unit ${unit.unit}: ${unit.title}]`,
+      `[학습자 수준 보호 규칙 — ${courseLabel(lang)} Unit ${unit.unit}${unit.level ? ` (${unit.level})` : ''}: ${unit.title}]`,
       `- 목표 언어 문장은 한 문장 ${unit.maxWords}단어 이내로 엄격히 제한할 것.`,
       `- 허용 문법 범위: ${(unit.allowedGrammar || []).join(', ')}.`,
       `- 절대 사용 금지 문법: ${(unit.forbiddenGrammar || []).join(', ')}.`,
@@ -155,7 +173,7 @@
     return added;
   }
 
-  // ── 📘 입문 코스 카드 (🎓 문장 조립 화면 맨 위) ───────────────────────────
+  // ── 📘 입문/중급 코스 카드 (🎓 문장 조립 화면 맨 위) ──────────────────────
   function renderCourseCard() {
     const lang = typeof state !== 'undefined' ? state.activeLang : null;
     if (!SUPPORTED.includes(lang)) return '';
@@ -198,11 +216,11 @@
       <div id="lp-course-card" class="bg-[#F0F9FF] border-2 border-[#BAE6FD] rounded-2xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <div class="text-[11px] font-black text-[#0284C7]">📘 입문 코스 · ${esc(unit.phaseTitle || '')} ${allDone ? '· 🎉 전체 완료' : ''}</div>
-            <div class="text-sm font-black text-[#0C4A6E]">Unit ${unit.unit}. ${esc(unit.title)}</div>
+            <div class="text-[11px] font-black text-[#0284C7]">📘 ${esc(courseLabel(lang))} 코스 · ${esc(unit.phaseTitle || '')} ${allDone ? '· 🎉 전체 완료' : ''}</div>
+            <div class="text-sm font-black text-[#0C4A6E]">Unit ${unit.unit}. ${esc(unit.title)}${unit.level ? ` <span class="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-white text-[#0369A1] border border-[#BAE6FD] align-middle">${esc(unit.level)}</span>` : ''}</div>
           </div>
-          <button onclick="${on(() => { const cc = ensureCurriculumState(); cc.enabled = !cc.enabled; saveState(); showToast(cc.enabled ? '초급자 보호 모드 켬: AI가 현재 유닛 수준으로만 문장을 만듭니다.' : '초급자 보호 모드 끔'); render(); })}"
-            class="text-[10px] font-black px-2 py-1 rounded-lg shrink-0 ${c.enabled ? 'bg-[#0284C7] text-white' : 'bg-white text-[#0284C7] border border-[#BAE6FD]'}">🛡️ 보호 모드 ${c.enabled ? 'ON' : 'OFF'}</button>
+          <button onclick="${on(() => { const cc = ensureCurriculumState(); cc.enabledByLang[lang] = !cc.enabledByLang[lang]; saveState(); const nm = typeof getLangData === 'function' ? getLangData(lang).name : lang; showToast(cc.enabledByLang[lang] ? `${nm} 보호 모드 켬: AI가 현재 유닛 수준으로만 문장을 만듭니다.` : `${nm} 보호 모드 끔`); render(); })}"
+            class="text-[10px] font-black px-2 py-1 rounded-lg shrink-0 ${isGuardOn(lang) ? 'bg-[#0284C7] text-white' : 'bg-white text-[#0284C7] border border-[#BAE6FD]'}">🛡️ 보호 모드 ${isGuardOn(lang) ? 'ON' : 'OFF'}</button>
         </div>
         <div class="flex flex-wrap gap-1">${unitButtons}</div>
         <div class="text-[11px] text-[#475569]"><b>배울 문법</b>: ${esc((unit.allowedGrammar || []).join(' · '))}</div>
@@ -329,7 +347,7 @@
       <button id="lp-home-lesson-banner" onclick="${on(openCourseFromHome)}" class="btn-3d w-full text-left bg-[#F0F9FF] border-2 border-[#BAE6FD] rounded-2xl p-3.5 shadow-[0_3px_0_#BAE6FD]">
         <div class="flex items-center justify-between gap-2">
           <div class="text-[11px] font-black text-[#0284C7]">📘 오늘의 정규 레슨 · Unit ${unit.unit}/${list.length}</div>
-          <span class="text-[10px] font-black px-2 py-0.5 rounded-lg ${c.enabled ? 'bg-[#0284C7] text-white' : 'bg-white text-[#0284C7] border border-[#BAE6FD]'}">🛡️ 보호 모드 ${c.enabled ? 'ON' : 'OFF'}</span>
+          <span class="text-[10px] font-black px-2 py-0.5 rounded-lg ${isGuardOn(lang) ? 'bg-[#0284C7] text-white' : 'bg-white text-[#0284C7] border border-[#BAE6FD]'}">🛡️ 보호 모드 ${isGuardOn(lang) ? 'ON' : 'OFF'}</span>
         </div>
         <div class="text-sm font-black text-[#0C4A6E] mt-1">${esc(unit.title)}</div>
         <div class="text-[11px] text-[#64748B]">${esc(unit.phaseTitle || '')}</div>
@@ -364,6 +382,8 @@
   window.LP_Curriculum = {
     loadCurriculum,
     getUnits,
+    isGuardOn,
+    courseLabel,
     ensureCurriculumState,
     getActiveUnit,
     getActiveUnitSync,

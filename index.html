@@ -6444,7 +6444,15 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
       if (isObj(parsed.curriculum)) {
         if (!isObj(state.curriculum)) state.curriculum = {};
         const c = state.curriculum;
-        if (typeof parsed.curriculum.enabled === 'boolean') c.enabled = parsed.curriculum.enabled;
+        // 보호 모드: 새 백업은 언어별(enabledByLang), 예전 백업(enabled 하나)은 입문 코스(it·de)에만 적용
+        if (isObj(parsed.curriculum.enabledByLang)) {
+          c.enabledByLang = isObj(c.enabledByLang) ? c.enabledByLang : {};
+          Object.entries(parsed.curriculum.enabledByLang).forEach(([l, v]) => { if (LANG_IDS.includes(l) && typeof v === 'boolean') c.enabledByLang[l] = v; });
+        } else if (typeof parsed.curriculum.enabled === 'boolean') {
+          c.enabledByLang = isObj(c.enabledByLang) ? c.enabledByLang : {};
+          c.enabledByLang.it = parsed.curriculum.enabled;
+          c.enabledByLang.de = parsed.curriculum.enabled;
+        }
         Object.entries(parsed.curriculum).forEach(([l, v]) => {
           if (!LANG_IDS.includes(l) || !isObj(v)) return;
           const cur = isObj(c[l]) ? c[l] : {};
