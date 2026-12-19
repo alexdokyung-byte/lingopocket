@@ -1584,6 +1584,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
       if (err?.code === 'NEED_GEMINI_AUDIO') {
         return '음성 발음 분석은 무료 Gemini API 연결이 필요합니다. 상단 [⚙️ AI 연결]에서 무료 Gemini 키를 입력해 주세요.';
       }
+      if (err?.code === 'OFFLINE') return msg; // offline-mode.js: 오프라인에서 AI 기능을 눌렀을 때 안내
       if (err?.code === 'NO_KEY') {
         return 'AI 키가 연결되지 않았습니다. 상단 [⚙️ AI 연결]에서 API 키를 입력해 주세요.';
       }
@@ -6301,7 +6302,10 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
         const langId = state.activeLang;
         let cards = seedDB.getCards(langId, state.seedTrack);
         const q = ui.vocabSearch.trim().toLowerCase();
-        if (q) {
+        // local-search.js: 활용형·축약형·악센트 무시·한↔외 순위 검색 (트랙과 무관하게 B2 팩까지)
+        if (q && window.LP_LocalSearch) {
+          cards = window.LP_LocalSearch.searchDict(ui.vocabSearch, langId);
+        } else if (q) {
           cards = cards.filter(c => {
             const enr = seedDB.getEnrichment(c.id);
             return String(c.lemma || '').toLowerCase().includes(q)
@@ -6314,6 +6318,11 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
         return cards.map(c => seedCardToPhrase(c, langId, !!ui.seedShowLong[c.id])).filter(Boolean);
       }
 
+      // '전체'에서 검색하면 지금 언어의 사전·코스·강의·단어장을 한 번에 (local-search.js)
+      if (ui.vocabFilter === 'all' && ui.vocabSearch.trim() && window.LP_LocalSearch) {
+        return window.LP_LocalSearch.flatPhrases(ui.vocabSearch, state.activeLang);
+      }
+
       const all = getAllPhrasesAcrossAllLangs();
 
       let list = all;
@@ -6321,12 +6330,13 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
       else if (ui.vocabFilter === 'mistakes') list = LANG_IDS.flatMap(resolveMistakePhrases);
       else if (LANG_IDS.includes(ui.vocabFilter)) list = all.filter(p => p.lang === ui.vocabFilter);
 
-      const q = ui.vocabSearch.trim().toLowerCase();
+      const fold = window.LP_LocalSearch?.norm || (v => String(v || '').toLowerCase());
+      const q = fold(ui.vocabSearch.trim());
       if (q) {
         list = list.filter(p =>
-          p.target.toLowerCase().includes(q) ||
-          p.ko.toLowerCase().includes(q) ||
-          (p.pron || '').toLowerCase().includes(q)
+          fold(p.target).includes(q) ||
+          fold(p.ko).includes(q) ||
+          fold(p.pron || '').includes(q)
         );
       }
       return list;
@@ -6551,6 +6561,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
             <div class="flex items-center gap-1.5">
               <span class="text-lg">🦉</span>
               <span class="font-black text-sm tracking-tight text-[#3C3C3C]">링고포켓 AI</span>
+              ${window.LP_LocalSearch ? `<button onclick="${on(() => window.LP_LocalSearch.focusSearch())}" class="w-7 h-7 rounded-lg bg-[#F1F5F9] text-xs" aria-label="단어·뜻 검색">🔍</button>` : ''}
             </div>
 
             <div class="flex items-center gap-1.5 text-xs font-extrabold">
@@ -6566,6 +6577,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
             </div>
           </div>
 
+          ${window.LP_Offline?.renderStatusBar?.() || ''}
           <div class="grid grid-cols-3 gap-1.5">
             ${langs.map(l => {
               const active = state.activeLang === l.id;
@@ -6653,6 +6665,8 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
           </div>
 
           ${window.LP_Curriculum?.renderHomeBanner?.() || ''}
+
+          ${window.LP_Offline?.renderHomeTools?.() || ''}
 
           <!-- v3: 스마트 FSRS & 시드 DB 학습 허브 -->
           ${(() => {
@@ -7363,6 +7377,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
                       </div>
                       <button onclick="${on(() => openShadowingModal({ id: p.id, lang: p.lang || 'en', target: p.target, ko: p.ko, pron: p.pron, tip: p.tip }))}" class="btn-3d btn-sm-touch bg-[#FAF5FF] border border-[#D8B4FE] text-[#7E22CE] px-2 h-7 rounded-lg text-[10px] font-black voice-touch">🎤 따라 말하기</button>
                       ${sc ? `<button onclick="${on(() => savePhraseToVocab({ lang: p.lang, target: p.target, ko: p.ko, pron: p.pron, tip: p.tip, tag: 'custom' }))}" class="btn-3d btn-sm-touch btn-white px-2 h-7 rounded-lg text-[10px] font-black text-[#B45309]">⭐ 내 단어장</button>` : ''}
+                      ${sc && !srsRec && window.LP_GraphLinker ? `<button onclick="${on(() => window.LP_GraphLinker.enrollGraphNodeToSRS(p.lang || state.activeLang, sc.id))}" class="btn-3d btn-sm-touch btn-white px-2 h-7 rounded-lg text-[10px] font-black text-[#047857]">＋ 복습</button>` : ''}
                       ${p.isCustom ? `<button onclick="${on(() => deleteCustomPhrase(p.id))}" class="text-[11px] font-bold text-[#FF4B4B] text-right pr-1">삭제</button>` : ''}
                     </div>
                   </div>
@@ -7402,8 +7417,9 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
         const list = getFilteredVocabList();
         const listEl = document.getElementById('vocab-list');
         const countEl = document.getElementById('vocab-count');
-        if (listEl) listEl.innerHTML = renderVocabListItems(list);
-        if (countEl) countEl.textContent = `총 ${list.length}개 표현 표시 중`;
+        const unified = window.LP_LocalSearch?.isUnified?.();
+        if (listEl) listEl.innerHTML = unified ? window.LP_LocalSearch.renderSections(ui.vocabSearch, state.activeLang) : renderVocabListItems(list);
+        if (countEl) countEl.textContent = unified ? window.LP_LocalSearch.countText(ui.vocabSearch, state.activeLang) : `총 ${list.length}개 표현 표시 중`;
       }, 180);
     }
     window.onVocabSearchInput = onVocabSearchInput;
@@ -7476,7 +7492,7 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
           <div class="flex items-center justify-between">
             <div>
               <h1 class="text-lg font-black text-[#3C3C3C]">📒 내 단어장 & 오답 노트</h1>
-              <p id="vocab-count" class="text-xs text-[#777777]">총 ${list.length}개 표현 표시 중</p>
+              <p id="vocab-count" class="text-xs text-[#777777]">${window.LP_LocalSearch?.isUnified?.() ? window.LP_LocalSearch.countText(ui.vocabSearch, state.activeLang) : `총 ${list.length}개 표현 표시 중`}</p>
             </div>
             <button onclick="ui.jsonText = ''; setDraft('json-modal-textarea', ''); ui.jsonModal = true; render();" class="btn-3d btn-sm-touch btn-white text-xs font-extrabold px-3 py-1.5 rounded-xl">백업/JSON</button>
           </div>
@@ -7519,10 +7535,10 @@ Day 5 (잘츠부르크, 오스트리아 -> 귀국)
             `).join('')}
           </div>
 
-          <input id="vocab-search" type="search" autocomplete="off" value="${escapeHtml(ui.vocabSearch)}" oninput="onVocabSearchInput(event)" oncompositionend="onVocabSearchInput(event)" placeholder="🔍 원문, 한국어 뜻, 발음 검색..." class="w-full bg-[#F7F7F7] border-2 border-[#E5E5E5] rounded-2xl px-4 py-2.5 font-bold focus:bg-white focus:outline-none focus:border-[#1CB0F6]" />
+          <input id="vocab-search" type="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${escapeHtml(ui.vocabSearch)}" oninput="onVocabSearchInput(event)" oncompositionend="onVocabSearchInput(event)" placeholder="${window.LP_LocalSearch && ['all', 'seed'].includes(ui.vocabFilter) ? '🔍 단어·한국어 뜻·활용형 검색 (악센트 없이도 OK)' : '🔍 원문, 한국어 뜻, 발음 검색...'}" class="w-full bg-[#F7F7F7] border-2 border-[#E5E5E5] rounded-2xl px-4 py-2.5 font-bold focus:bg-white focus:outline-none focus:border-[#1CB0F6]" />
 
           <div id="vocab-list" class="space-y-2.5">
-            ${renderVocabListItems(list)}
+            ${window.LP_LocalSearch?.isUnified?.() ? window.LP_LocalSearch.renderSections(ui.vocabSearch, state.activeLang) : renderVocabListItems(list)}
           </div>
         </div>
       `;
@@ -8817,5 +8833,7 @@ render();
   <script src="academy-tutor.js"></script>
   <script src="curriculum-guardrail.js"></script>
   <script src="graph-linker.js"></script>
+  <script src="local-search.js"></script>
+  <script src="offline-mode.js"></script>
 </body>
 </html>
